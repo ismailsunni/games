@@ -4,8 +4,13 @@ const BOARDS = 32
 const MAX = 37
 const KEYS = ['qwertyuiop', 'asdfghjkl', '↵zxcvbnm⌫']
 const RANK = { x: 1, y: 2, g: 3 }
-const TILE = { g: 'bg-emerald-500 text-white', y: 'bg-amber-400 text-white', x: 'bg-ink/25 text-ink/70' }
-const DOT = { g: 'bg-emerald-500', y: 'bg-amber-400', x: 'bg-ink/30' }
+const PALETTE = {
+  normal: { g: 'bg-emerald-500', y: 'bg-amber-400', x: 'bg-ink/30' },
+  cb: { g: 'bg-orange-500', y: 'bg-sky-500', x: 'bg-ink/30' },
+}
+const tile = (C, s) => (s === 'x' ? 'bg-ink/25 text-ink/70' : `${C[s]} text-white`)
+const SETTINGS = [['hideSolved', 'Hide solved'], ['hints', 'Known letters'], ['assist', 'Assist'], ['timer', 'Timer'], ['cb', 'Color-blind']]
+const fmt = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const load = (key) => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
@@ -36,49 +41,60 @@ function evaluate(guess, answer) {
   return res
 }
 
-function Board({ answer, guesses, evals, solvedAt, input, over }) {
+function Board({ idx, answer, guesses, evals, solvedAt, input, over, focused, onSelect, hints, left, C }) {
   const rows = solvedAt >= 0 ? guesses.slice(0, solvedAt + 1) : guesses
+  const known = [0, 1, 2, 3, 4].map((i) => guesses.find((_, r) => evals[r][i] === 'g')?.[i])
+  const cell = 'aspect-square flex items-center justify-center rounded-sm font-bold uppercase text-[9px] sm:text-xs'
   return (
-    <div className={`rounded-md p-0.5 sm:p-1 border ${solvedAt >= 0 ? 'border-emerald-500/50 opacity-60' : 'border-ink/10 bg-surface'}`}>
+    <div
+      id={`board-${idx}`}
+      onClick={onSelect}
+      className={`rounded-md p-0.5 sm:p-1 border ${focused ? 'ring-2 ring-accent' : ''} ${solvedAt >= 0 ? 'border-emerald-500/50 opacity-60' : 'border-ink/10 bg-surface cursor-pointer'}`}
+    >
+      <div className="flex justify-between px-0.5 text-[9px] sm:text-[10px] leading-tight text-ink/40">
+        <span>{idx + 1}</span>
+        <span>{solvedAt >= 0 ? `✓${solvedAt + 1}` : left != null ? `${left} left` : ''}</span>
+      </div>
       <div className="grid grid-cols-5 gap-px">
         {rows.map((g, r) => [...g].map((c, i) => (
-          <div key={`${r}${i}`} className={`aspect-square flex items-center justify-center rounded-sm font-bold uppercase text-[9px] sm:text-xs ${TILE[evals[r][i]]}`}>{c}</div>
+          <div key={`${r}${i}`} className={`${cell} ${tile(C, evals[r][i])}`}>{c}</div>
         )))}
-        {solvedAt < 0 && !over && [...input.padEnd(5)].map((c, i) => (
-          <div key={`in${i}`} className="aspect-square flex items-center justify-center rounded-sm border border-ink/20 font-bold uppercase text-[9px] sm:text-xs text-ink">{c}</div>
-        ))}
+        {solvedAt < 0 && !over && [...input.padEnd(5)].map((c, i) => {
+          const h = c === ' ' && hints && known[i]
+          return <div key={`in${i}`} className={`${cell} border border-ink/20 ${h ? 'text-ink/30' : 'text-ink'}`}>{h || c}</div>
+        })}
         {solvedAt < 0 && over && [...answer].map((c, i) => (
-          <div key={`ans${i}`} className="aspect-square flex items-center justify-center rounded-sm bg-rose-500 text-white font-bold uppercase text-[9px] sm:text-xs">{c}</div>
+          <div key={`ans${i}`} className={`${cell} bg-rose-500 text-white`}>{c}</div>
         ))}
       </div>
     </div>
   )
 }
 
-function Key({ k, marks, onKey }) {
+function Key({ k, marks, solid, C, onKey }) {
   const wide = k === '↵' || k === '⌫'
   return (
     <button
       onClick={() => onKey(k)}
-      className={`relative h-12 ${wide ? 'flex-[1.5] text-lg' : 'flex-1'} rounded-md bg-ink/10 overflow-hidden font-bold uppercase text-ink`}
+      className={`relative h-12 ${wide ? 'flex-[1.5] text-lg' : 'flex-1'} rounded-md overflow-hidden font-bold uppercase ${solid ? tile(C, solid) : 'bg-ink/10 text-ink'}`}
     >
       {marks && (
         <span className="absolute inset-0 grid grid-cols-8 grid-rows-4">
-          {marks.map((m, i) => <span key={i} className={m ? DOT[m] : ''} />)}
+          {marks.map((m, i) => <span key={i} className={m ? C[m] : ''} />)}
         </span>
       )}
-      <span className="relative [text-shadow:0_0_3px_rgb(var(--paper))]">{k}</span>
+      <span className={`relative ${solid ? '' : '[text-shadow:0_0_3px_rgb(var(--paper))]'}`}>{k}</span>
     </button>
   )
 }
 
-function ShareButton({ label, answers, solvedAt, used, won }) {
+function ShareButton({ label, answers, solvedAt, used, won, time }) {
   const [copied, setCopied] = useState(false)
   const keycap = (n) => [...String(n).padStart(2, '0')].map((d) => `${d}️⃣`).join('')
   const cells = answers.map((_, b) => (solvedAt[b] >= 0 ? keycap(solvedAt[b] + 1) : '🟥🟥'))
   const rows = [0, 8, 16, 24].map((i) => cells.slice(i, i + 8).join(' '))
   const solved = solvedAt.filter((s) => s >= 0).length
-  const text = `🇮🇩 KataTigaDua ${label}\n${solved}/${BOARDS} · ${won ? used : 'X'}/${MAX}\n${rows.join('\n')}\n${location.origin}${location.pathname}#/katatigadua`
+  const text = `🇮🇩 KataTigaDua ${label}\n${solved}/${BOARDS} · ${won ? used : 'X'}/${MAX}${time ? ` · ⏱ ${time}` : ''}\n${rows.join('\n')}\n${location.origin}${location.pathname}#/katatigadua`
   const share = async () => {
     try {
       if (navigator.share) return await navigator.share({ text })
@@ -94,16 +110,33 @@ function ShareButton({ label, answers, solvedAt, used, won }) {
   )
 }
 
-function Game({ words, answers, initial = [], onChange, onRestart, label }) {
-  const [guesses, setGuesses] = useState(initial)
+function Game({ words, pool, answers, initial = {}, onChange, onRestart, label, settings }) {
+  const [guesses, setGuesses] = useState(initial.guesses || [])
+  const [times, setTimes] = useState({ start: initial.start ?? null, end: initial.end ?? null })
   const [input, setInput] = useState('')
   const [toast, setToast] = useState('')
+  const [focus, setFocus] = useState(null)
+  const [now, setNow] = useState(Date.now)
+  const C = settings.cb ? PALETTE.cb : PALETTE.normal
 
   const evals = useMemo(() => answers.map((a) => guesses.map((g) => evaluate(g, a))), [answers, guesses])
   const solvedAt = answers.map((a) => guesses.indexOf(a))
   const solved = solvedAt.filter((s) => s >= 0).length
   const won = solved === BOARDS
   const over = won || guesses.length >= MAX
+  const open = answers.map((_, b) => b).filter((b) => solvedAt[b] < 0)
+
+  const cands = useMemo(() => settings.assist && answers.map((a, b) => {
+    const pats = evals[b].map((e) => e.join(''))
+    return pool.filter((w) => guesses.every((g, r) => evaluate(g, w).join('') === pats[r]))
+  }), [settings.assist, answers, evals, pool, guesses])
+
+  useEffect(() => {
+    if (!times.start || times.end) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [times])
+  const time = times.start ? fmt((times.end ?? now) - times.start) : '0:00'
 
   const keyMarks = {}
   answers.forEach((_, b) => {
@@ -120,6 +153,25 @@ function Game({ words, answers, initial = [], onChange, onRestart, label }) {
     setTimeout(() => setToast(''), 1500)
   }
 
+  function select(b) {
+    setFocus(b)
+    if (b != null) document.getElementById(`board-${b}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
+
+  function move(d) {
+    if (!open.length) return
+    const i = open.indexOf(focus)
+    select(open[i < 0 ? 0 : Math.min(Math.max(i + d, 0), open.length - 1)])
+  }
+
+  function fill() {
+    if (!cands) return
+    const b = focus ?? open.reduce((best, b) => (best == null || cands[b].length < cands[best].length ? b : best), null)
+    if (b == null) return
+    setFocus(b)
+    setInput(cands[b][0] || '')
+  }
+
   function onKey(k) {
     if (over) return
     if (k === '⌫') return setInput((s) => s.slice(0, -1))
@@ -127,9 +179,13 @@ function Game({ words, answers, initial = [], onChange, onRestart, label }) {
       if (input.length < 5) return flash('Not enough letters')
       if (!words.has(input)) return flash('Not in word list')
       const next = [...guesses, input]
+      const t = Date.now()
+      const nextTimes = { start: times.start ?? t, end: next.length >= MAX || answers.every((a) => next.includes(a)) ? t : null }
       setGuesses(next)
+      setTimes(nextTimes)
       setInput('')
-      onChange?.(next)
+      if (focus != null && answers[focus] === input) setFocus(open.find((b) => b > focus && answers[b] !== input) ?? open.find((b) => answers[b] !== input) ?? null)
+      onChange?.({ guesses: next, ...nextTimes })
       return
     }
     if (input.length < 5) setInput((s) => s + k)
@@ -138,8 +194,13 @@ function Game({ words, answers, initial = [], onChange, onRestart, label }) {
   useEffect(() => {
     const handler = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
+      const cols = window.innerWidth >= 640 ? 8 : 4
+      const nav = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }
       if (e.key === 'Enter') onKey('↵')
       else if (e.key === 'Backspace') onKey('⌫')
+      else if (e.key === 'Escape') setFocus(null)
+      else if (e.key === 'Tab' && cands) { e.preventDefault(); fill() }
+      else if (nav[e.key]) { e.preventDefault(); move(nav[e.key]) }
       else if (/^[a-z]$/i.test(e.key)) onKey(e.key.toLowerCase())
     }
     window.addEventListener('keydown', handler)
@@ -150,6 +211,7 @@ function Game({ words, answers, initial = [], onChange, onRestart, label }) {
     <>
       <div className="flex items-center justify-between text-sm text-ink/60 mb-3">
         <span>Boards <b className="text-ink">{solved}/{BOARDS}</b></span>
+        {settings.timer && <span>⏱ <b className="text-ink tabular-nums">{time}</b></span>}
         <span>Guesses <b className="text-ink">{guesses.length}/{MAX}</b></span>
       </div>
 
@@ -159,16 +221,20 @@ function Game({ words, answers, initial = [], onChange, onRestart, label }) {
             {won ? `🎉 All 32 solved in ${guesses.length} guesses!` : `😵 ${solved}/32 solved`}
           </p>
           <div className="flex justify-center gap-2">
-            <ShareButton label={label} answers={answers} solvedAt={solvedAt} used={guesses.length} won={won} />
+            <ShareButton label={label} answers={answers} solvedAt={solvedAt} used={guesses.length} won={won} time={settings.timer && time} />
             {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">New game</button>}
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-4 sm:grid-cols-8 items-start gap-1 sm:gap-2 pb-4">
-        {answers.map((a, b) => (
-          <Board key={a} answer={a} guesses={guesses} evals={evals[b]} solvedAt={solvedAt[b]} input={input} over={over} />
-        ))}
+        {answers.map((a, b) => (settings.hideSolved && !over && solvedAt[b] >= 0 ? null : (
+          <Board
+            key={a} idx={b} answer={a} guesses={guesses} evals={evals[b]} solvedAt={solvedAt[b]} input={input} over={over}
+            focused={focus === b} onSelect={() => solvedAt[b] < 0 && !over && setFocus(focus === b ? null : b)}
+            hints={settings.hints} left={cands && solvedAt[b] < 0 ? cands[b].length : null} C={C}
+          />
+        )))}
       </div>
 
       {toast && (
@@ -177,9 +243,19 @@ function Game({ words, answers, initial = [], onChange, onRestart, label }) {
 
       {!over && (
         <div className="sticky bottom-0 -mx-4 px-2 py-2 bg-paper/95 backdrop-blur border-t border-ink/10 space-y-1.5">
+          {(focus != null || cands) && (
+            <div className="flex items-center justify-center gap-2 text-xs text-ink/60">
+              {focus != null && <span>Board <b className="text-ink">#{focus + 1}</b>{cands && ` · ${cands[focus].length} possible`}</span>}
+              {cands && <button onClick={fill} className="px-2 py-0.5 rounded border border-ink/20 font-semibold text-ink hover:border-accent">🪄 Auto-fill (Tab)</button>}
+              {focus != null && <button onClick={() => setFocus(null)} className="px-2 py-0.5 rounded border border-ink/20 text-ink hover:border-accent">✕</button>}
+            </div>
+          )}
           {KEYS.map((row) => (
             <div key={row} className="flex gap-1 max-w-xl mx-auto">
-              {[...row].map((k) => <Key key={k} k={k} marks={keyMarks[k]} onKey={onKey} />)}
+              {[...row].map((k) => (
+                <Key key={k} k={k} C={C} onKey={onKey}
+                  marks={focus == null ? keyMarks[k] : null} solid={focus != null ? keyMarks[k]?.[focus] : null} />
+              ))}
             </div>
           ))}
         </div>
@@ -188,22 +264,28 @@ function Game({ words, answers, initial = [], onChange, onRestart, label }) {
   )
 }
 
-function Daily({ data }) {
+function Daily({ data, settings }) {
   const date = today()
   const key = `katatigadua-${date}`
   const answers = useMemo(() => pick(data.answers, `kata-${date}`), [data, date])
-  return <Game words={data.valid} answers={answers} initial={load(key) || []} onChange={(g) => save(key, g)} label={date} />
+  const saved = load(key)
+  return (
+    <Game words={data.valid} pool={data.answers} answers={answers} initial={Array.isArray(saved) ? { guesses: saved } : saved || {}}
+      onChange={(s) => save(key, s)} label={date} settings={settings} />
+  )
 }
 
-function Practice({ data }) {
+function Practice({ data, settings }) {
   const [seed, setSeed] = useState(() => String(Math.random()))
   const answers = useMemo(() => pick(data.answers, seed), [data, seed])
-  return <Game key={seed} words={data.valid} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(practice)" />
+  return <Game key={seed} words={data.valid} pool={data.answers} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(practice)" settings={settings} />
 }
 
 export default function KataTigaDua() {
   const [data, setData] = useState(null)
   const [mode, setMode] = useState('daily')
+  const [settings, setSettings] = useState(() => ({ hints: true, timer: true, ...load('katatigadua-settings') }))
+  const toggle = (k) => setSettings((s) => { const n = { ...s, [k]: !s[k] }; save('katatigadua-settings', n); return n })
 
   useEffect(() => {
     import('../data/kata5.json').then(({ default: d }) => {
@@ -220,15 +302,22 @@ export default function KataTigaDua() {
       </header>
       <main className="max-w-5xl mx-auto px-4 pt-4">
         <div className="flex items-start justify-between gap-3 mb-3">
-          <p className="text-sm text-ink/60">Solve 32 Indonesian words at once in {MAX} guesses. Every guess goes to every board.</p>
+          <p className="text-sm text-ink/60">Solve 32 Indonesian words at once in {MAX} guesses. Every guess goes to every board. Tap a board (or use arrow keys) to see its colors on the keyboard.</p>
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
             ))}
           </div>
         </div>
+        <div className="flex flex-wrap gap-1.5 mb-3 text-xs">
+          {SETTINGS.map(([k, name]) => (
+            <button key={k} onClick={() => toggle(k)} className={`px-2.5 py-1 rounded-full border font-semibold ${settings[k] ? 'border-accent text-accent' : 'border-ink/15 text-ink/50'}`}>
+              {settings[k] ? '✓ ' : ''}{name}
+            </button>
+          ))}
+        </div>
         {!data ? <p className="text-ink/50 py-16 text-center">Loading words…</p>
-          : mode === 'daily' ? <Daily data={data} /> : <Practice data={data} />}
+          : mode === 'daily' ? <Daily data={data} settings={settings} /> : <Practice data={data} settings={settings} />}
         <p className="py-6 text-center text-xs text-ink/40">
           Kata dari KBBI (Badan Bahasa, Kemendikbudristek) via{' '}
           <a href="https://github.com/damzaky/kumpulan-kata-bahasa-indonesia-KBBI" className="underline hover:text-accent">damzaky/kumpulan-kata-bahasa-indonesia-KBBI</a>
