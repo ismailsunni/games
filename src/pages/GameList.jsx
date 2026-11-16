@@ -3,6 +3,17 @@ import { useTheme } from '../hooks/useTheme'
 
 const games = [
   {
+    id: 'tapnusantara',
+    name: 'TapNusantara',
+    description: 'Tap where each Indonesian kabupaten/kota is on the map. 5 places a day, up to 100 points each.',
+    emoji: '📍',
+    hash: '#/tapnusantara',
+    category: 'Geography',
+    tile: 'from-red-400 to-rose-600',
+    badge: 'New',
+    featured: true,
+  },
+  {
     id: 'semantika',
     name: 'Semantika',
     description: 'Guess the secret Indonesian word by meaning. Each guess shows how semantically close it is. Daily and practice modes.',
