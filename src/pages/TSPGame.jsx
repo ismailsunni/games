@@ -498,7 +498,7 @@ export default function TSPGame() {
     <div className="min-h-screen bg-paper font-body">
       <header className="app-header px-4 py-3">
         <div className="max-w-2xl mx-auto flex items-center gap-2">
-          <a href="#/" className="back-link">← Games</a>
+          <a href="/games/" className="back-link">← Games</a>
           <h1 className="font-display text-lg font-bold text-ink flex-1">🗺️ TSP Game</h1>
           <button onClick={() => setShowStats(true)}
             className="text-sm text-ink/50 hover:text-accent font-medium border border-ink/20 px-3 py-1.5 rounded-lg hover:border-accent shrink-0">

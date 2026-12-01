@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { colors } from '../data/colors'
 
 const ROUND_TIME = 15  // tighter timer for infinite mode
-const GAME_URL = 'https://ismailsunni.id/games/#/colorguesser'
+const GAME_URL = 'https://ismailsunni.id/games/colorguesser'
 
 function streakToEmojis(streak) {
   if (streak === 0) return '💀'
@@ -190,7 +190,7 @@ export default function ColorNameQuizInfinite({ reverse = false }) {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
         <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href={reverse ? '#/colorguesser/swatchquiz' : '#/colorguesser/namequiz'} className="back-link">← Back</a>
+          <a href={reverse ? '/games/colorguesser/swatchquiz' : '/games/colorguesser/namequiz'} className="back-link">← Back</a>
           <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">
             ♾️ {reverse ? 'Swatch → Name' : 'Name → Swatch'}
           </h1>
@@ -252,7 +252,7 @@ export default function ColorNameQuizInfinite({ reverse = false }) {
               Try again
             </button>
             <a
-              href={reverse ? '#/colorguesser/swatchquiz' : '#/colorguesser/namequiz'}
+              href={reverse ? '/games/colorguesser/swatchquiz' : '/games/colorguesser/namequiz'}
               className="w-full text-center border border-ink/20 text-ink font-medium py-3 rounded-lg hover:border-accent hover:text-accent transition-colors"
             >
               ← Modes
@@ -267,7 +267,7 @@ export default function ColorNameQuizInfinite({ reverse = false }) {
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
       <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href={reverse ? '#/colorguesser/swatchquiz' : '#/colorguesser/namequiz'} className="back-link">← Back</a>
+        <a href={reverse ? '/games/colorguesser/swatchquiz' : '/games/colorguesser/namequiz'} className="back-link">← Back</a>
         <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">
           ♾️ {reverse ? 'Swatch → Name' : 'Name → Swatch'}
         </h1>

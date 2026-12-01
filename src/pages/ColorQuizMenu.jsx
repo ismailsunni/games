@@ -2,7 +2,7 @@
 export default function ColorQuizMenu({ type }) {
   // type: 'swatch' | 'name'
   const isReverse = type === 'swatch'
-  const base      = isReverse ? '#/colorguesser/swatchquiz' : '#/colorguesser/namequiz'
+  const base      = isReverse ? '/games/colorguesser/swatchquiz' : '/games/colorguesser/namequiz'
   const title     = isReverse ? '🎨 Swatch → Name' : '🏷️ Name → Swatch'
   const desc      = isReverse
     ? 'See a color swatch, pick the correct name.'
@@ -11,7 +11,7 @@ export default function ColorQuizMenu({ type }) {
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
       <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="#/colorguesser" className="back-link">← Back</a>
+        <a href="/games/colorguesser" className="back-link">← Back</a>
         <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">{title}</h1>
         <div className="w-12" />
       </header>
@@ -57,7 +57,7 @@ export default function ColorQuizMenu({ type }) {
           </div>
         </a>
 
-        <a href="#/colorguesser"
+        <a href="/games/colorguesser"
           className="w-full text-center border border-ink/20 text-ink/60 font-medium py-3 rounded-xl hover:border-accent hover:text-accent transition-colors text-sm">
           ← Back to Color Guesser
         </a>

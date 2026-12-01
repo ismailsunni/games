@@ -187,7 +187,7 @@ export default function TicTacToe() {
     <div className="min-h-screen bg-paper font-body">
       <header className="app-header px-6 py-6">
         <div className="max-w-xl mx-auto flex items-center gap-4">
-          <a href="#/" className="back-link">← Games</a>
+          <a href="/games/" className="back-link">← Games</a>
           <h1 className="font-display text-2xl font-bold text-ink">Tic-Tac-Toe</h1>
         </div>
       </header>

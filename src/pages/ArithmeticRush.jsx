@@ -108,7 +108,7 @@ function loadStats()     { try { return JSON.parse(localStorage.getItem('arith_s
 function saveStats(s)    { localStorage.setItem('arith_stats', JSON.stringify(s)) }
 
 // ── Share helpers ─────────────────────────────────────────────────────────────
-const GAME_URL = 'https://ismailsunni.id/games/#/arithmetic'
+const GAME_URL = 'https://ismailsunni.id/games/arithmetic'
 
 function scoreToEmojis(pct) {
   const filled = Math.round(pct * 5)
@@ -296,7 +296,7 @@ export default function ArithmeticRush() {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
         <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href="#/" className="back-link">← Games</a>
+          <a href="/games/" className="back-link">← Games</a>
           <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🔢 Arithmetic Rush</h1>
           <div className="w-12" />
         </header>

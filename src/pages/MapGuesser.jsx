@@ -643,7 +643,7 @@ export default function MapGuesser() {
       `🗺️ Map Guesser — ${filterLabel}`,
       ...lines,
       `${totalScore.toLocaleString()} / 25,000`,
-      'https://ismailsunni.github.io/games/#/mapguesser',
+      'https://ismailsunni.id/games/mapguesser',
     ].join('\n')
   }
 
@@ -812,7 +812,7 @@ export default function MapGuesser() {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
         <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href="#/" className="back-link">← Games</a>
+          <a href="/games/" className="back-link">← Games</a>
           <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🌍 Map Guesser</h1>
           <div className="w-20" />
         </header>
@@ -1050,7 +1050,7 @@ export default function MapGuesser() {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
         <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href="#/" className="back-link">← Games</a>
+          <a href="/games/" className="back-link">← Games</a>
           <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🗺️ Map Guesser</h1>
           <div className="text-sm text-ink/60 w-20 text-right">Final</div>
         </header>
@@ -1130,7 +1130,7 @@ export default function MapGuesser() {
               Play again
             </button>
             <a
-              href="#/"
+              href="/games/"
               className="flex-1 text-center border border-ink/20 text-ink font-medium py-3 px-6 rounded-lg hover:border-accent hover:text-accent transition-colors"
             >
               ← Gallery
@@ -1146,7 +1146,7 @@ export default function MapGuesser() {
     <div className="fixed inset-0 flex flex-col bg-paper font-body overflow-hidden">
       {/* Header */}
       <header className="flex-none border-b border-ink/10 bg-canvas px-4 py-2 flex items-center gap-3 z-10">
-        <a href="#/" className="back-link whitespace-nowrap">← Games</a>
+        <a href="/games/" className="back-link whitespace-nowrap">← Games</a>
         <h1 className="font-display text-lg font-bold text-ink flex-1 text-center">🗺️ Map Guesser</h1>
         <div className="text-sm text-ink/60 whitespace-nowrap w-28 text-right">
           Round {currentRound + 1}/5 · {totalScore.toLocaleString()} pts

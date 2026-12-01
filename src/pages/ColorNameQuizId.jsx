@@ -105,8 +105,7 @@ export default function ColorNameQuizId({ reverse = false }) {
   }
 
   function handlePlayAgain() {
-    window.location.hash = reverse ? '#/colorguesser/idswatchquiz/play' : '#/colorguesser/idquiz/play'
-    window.location.reload()
+    window.location.href = reverse ? '/games/colorguesser/idswatchquiz/play' : '/games/colorguesser/idquiz/play'
   }
 
   useEffect(() => {
@@ -130,7 +129,7 @@ export default function ColorNameQuizId({ reverse = false }) {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
         <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href={reverse ? '#/colorguesser/idswatchquiz' : '#/colorguesser/idquiz'} className="back-link">← Back</a>
+          <a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>
           <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">
             {reverse ? '🎨 Warna → Nama' : '🏷️ Nama → Warna'}
           </h1>
@@ -183,7 +182,7 @@ export default function ColorNameQuizId({ reverse = false }) {
               Main lagi
             </button>
             <a
-              href={reverse ? '#/colorguesser/idswatchquiz' : '#/colorguesser/idquiz'}
+              href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'}
               className="flex-1 text-center border border-ink/20 text-ink font-medium py-3 px-6 rounded-lg hover:border-accent hover:text-accent transition-colors"
             >
               ← Mode
@@ -200,7 +199,7 @@ export default function ColorNameQuizId({ reverse = false }) {
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
       <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href={reverse ? '#/colorguesser/idswatchquiz' : '#/colorguesser/idquiz'} className="back-link">← Back</a>
+        <a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>
         <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">
           {reverse ? '🎨 Warna → Nama' : '🏷️ Nama → Warna'}
         </h1>

@@ -746,7 +746,7 @@ export default function TSPRealGame() {
     <div className="h-[100dvh] flex flex-col bg-paper font-body">
       {/* Header */}
       <header className="app-header px-3 py-2 flex items-center gap-2 shrink-0 z-10">
-        <a href="#/" className="back-link">← Games</a>
+        <a href="/games/" className="back-link">← Games</a>
         <h1 className="font-display text-base font-bold text-ink flex-1">🗺️ TSP Cities</h1>
         {phase !== 'home' && (
           <button onClick={() => setShowStats(true)}

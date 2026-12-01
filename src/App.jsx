@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useRoute } from './hooks/useRoute'
 import GameList from './pages/GameList'
@@ -22,8 +23,22 @@ import KataTigaDua from './pages/KataTigaDua'
 import Semantika from './pages/Semantika'
 import TapNusantara from './pages/TapNusantara'
 
-function UpdateToast() {
-  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
+function UpdateToast({ route }) {
+  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
+    // Check for a new deploy hourly and whenever the app comes back to the foreground.
+    onRegisteredSW(_, r) {
+      if (!r) return
+      setInterval(() => r.update(), 60 * 60 * 1000)
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && r.update())
+    },
+  })
+  // Apply a pending update on page change, so it never interrupts a game in progress.
+  const prevRoute = useRef(route)
+  useEffect(() => {
+    if (prevRoute.current !== route && needRefresh) updateServiceWorker(true)
+    prevRoute.current = route
+  }, [route, needRefresh, updateServiceWorker])
+
   if (!needRefresh) return null
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-ink text-white px-4 py-2.5 rounded-xl shadow-lg text-sm">
@@ -67,7 +82,7 @@ export default function App() {
 
   return (
     <>
-      <UpdateToast />
+      <UpdateToast route={route} />
       {page}
     </>
   )

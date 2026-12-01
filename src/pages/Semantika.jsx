@@ -88,7 +88,7 @@ function ShareButton({ label, guesses, hints, won }) {
     (won ? `Found it in ${guesses.length} guesses` : `Gave up after ${guesses.length} guesses`) + (hints ? ` (${hints} hint${hints > 1 ? 's' : ''})` : ''),
     `First guess: ${guesses[0]?.sim.toFixed(2) ?? '–'}`,
     `Top 1000 at guess #${firstAt((g) => g.rank)} · top 10 at #${firstAt((g) => g.rank > TOP - 10)}`,
-    `${location.origin}${location.pathname}#/semantika`,
+    `${location.origin}/games/semantika`,
   ].join('\n')
   const share = async () => {
     try {
@@ -248,7 +248,7 @@ export default function Semantika() {
   return (
     <div className="min-h-screen bg-paper font-body">
       <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="#/" className="back-link">← Games</a>
+        <a href="/games/" className="back-link">← Games</a>
         <h1 className="font-display text-lg sm:text-xl font-bold text-ink whitespace-nowrap">🧠 Semantika</h1>
       </header>
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-4">

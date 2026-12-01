@@ -7,18 +7,18 @@ A browser-based multi-game collection built with React 19, Vite, and Tailwind CS
 - **React 19** + **Vite 7** (no TypeScript — plain JSX)
 - **Tailwind CSS v3** (custom theme: `bg-paper`, `bg-canvas`, `text-ink`, `text-accent`, `font-display`, `font-body`)
 - **GitHub Actions** for deployment (auto-deploys on push to `main`)
-- **No router library** — hash-based routing via custom `useRoute` hook
+- **No router library** — path-based routing via custom `useRoute` hook
 
 ## Project Structure
 
 ```
 src/
-  App.jsx              # Route switcher (hash → component)
+  App.jsx              # Route switcher (path → component)
   main.jsx             # React entry point
   index.css            # Tailwind base styles
   App.css
   hooks/
-    useRoute.js        # Custom hash router: useRoute() → { route, navigate }
+    useRoute.js        # Custom path router: useRoute() → { route, navigate }
   pages/
     GameList.jsx        # Home/hub — lists all games
     TicTacToe.jsx       # Configurable board (2×2–10×10), 3 AI difficulties
@@ -32,13 +32,14 @@ src/
 
 ## Routing
 
-Hash-based — no React Router. Navigation uses `window.location.hash`.
+Path-based (`/games/semantika`) — no React Router. `useRoute` uses `history.pushState` and intercepts clicks on plain `<a href="/games/...">` links, so just write normal links. Old `#/...` URLs are redirected on load.
 
 ```js
 const { route, navigate } = useRoute()
-navigate('#/tictactoe')   // go to a game
-// route === '/tictactoe' (hash stripped of '#')
+navigate('/games/tictactoe')   // route === '/tictactoe'
 ```
+
+GitHub Pages has no SPA rewrites, so the `static-pages` plugin in `vite.config.js` emits `dist/<game>/index.html` for every entry in `src/data/games.js` (own title/description/canonical), plus `404.html` (fallback for deeper routes), `sitemap.xml` and `robots.txt`.
 
 Routes: `/` (GameList), `/tictactoe`, `/tictactoe3d`, `/ginrummy`
 
@@ -49,11 +50,11 @@ Routes: `/` (GameList), `/tictactoe`, `/tictactoe3d`, `/ginrummy`
    ```jsx
    if (route === '/mygame') return <MyGame />
    ```
-3. Add an entry to the `games` array in `GameList.jsx` (`featured: true` puts it in the Featured row; `category` drives the filter chips; `tile` is the card gradient):
+3. Add an entry to `src/data/games.js` (`featured: true` puts it in the Featured row; `category` drives the filter chips; `tile` is the card gradient):
    ```js
-   { id: 'mygame', name: 'My Game', description: '...', emoji: '🎲', hash: '#/mygame', category: 'Puzzle', tile: 'from-sky-400 to-indigo-600' }
+   { id: 'mygame', name: 'My Game', description: '...', emoji: '🎲', href: '/games/mygame', category: 'Puzzle', tile: 'from-sky-400 to-indigo-600' }
    ```
-4. Page shell: `<header className="app-header px-4 py-3 flex items-center gap-3">` with `<a href="#/" className="back-link">← Games</a>` (both defined in `src/index.css`).
+4. Page shell: `<header className="app-header px-4 py-3 flex items-center gap-3">` with `<a href="/games/" className="back-link">← Games</a>` (both defined in `src/index.css`).
 
 ## AI (Tic-Tac-Toe)
 

@@ -2,7 +2,7 @@
 export default function ColorQuizMenuId({ type }) {
   // type: 'swatch' | 'name'
   const isReverse = type === 'swatch'
-  const base      = isReverse ? '#/colorguesser/idswatchquiz' : '#/colorguesser/idquiz'
+  const base      = isReverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'
   const title     = isReverse ? '🎨 Warna → Nama' : '🏷️ Nama → Warna'
   const desc      = isReverse
     ? 'Lihat warna, tebak namanya dalam bahasa Indonesia.'
@@ -11,7 +11,7 @@ export default function ColorQuizMenuId({ type }) {
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
       <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="#/colorguesser" className="back-link">← Back</a>
+        <a href="/games/colorguesser" className="back-link">← Back</a>
         <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">{title}</h1>
         <div className="w-12" />
       </header>
@@ -60,7 +60,7 @@ export default function ColorQuizMenuId({ type }) {
           </div>
         </a>
 
-        <a href="#/colorguesser"
+        <a href="/games/colorguesser"
           className="w-full text-center border border-ink/20 text-ink/60 font-medium py-3 rounded-xl hover:border-accent hover:text-accent transition-colors text-sm">
           ← Kembali ke Color Guesser
         </a>

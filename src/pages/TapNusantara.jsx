@@ -127,7 +127,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
   }
 
   async function share() {
-    const text = `📍 TapNusantara ${label}\n${total}/${ROUNDS * 100}\n${rounds.map((r) => emoji(r.score)).join('')}\n${location.origin}${location.pathname}#/tapnusantara`
+    const text = `📍 TapNusantara ${label}\n${total}/${ROUNDS * 100}\n${rounds.map((r) => emoji(r.score)).join('')}\n${location.origin}/games/tapnusantara`
     try {
       if (navigator.share) return await navigator.share({ text })
       await navigator.clipboard.writeText(text)
@@ -207,7 +207,7 @@ export default function TapNusantara() {
   return (
     <div className="min-h-screen bg-paper font-body">
       <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="#/" className="back-link">← Games</a>
+        <a href="/games/" className="back-link">← Games</a>
         <h1 className="font-display text-lg sm:text-xl font-bold text-ink whitespace-nowrap">📍 TapNusantara</h1>
       </header>
       <main className="max-w-5xl mx-auto px-4 pt-4">

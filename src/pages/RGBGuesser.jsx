@@ -124,7 +124,7 @@ export default function RGBGuesser() {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
         <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href="#/colorguesser" className="back-link">← Back</a>
+          <a href="/games/colorguesser" className="back-link">← Back</a>
           <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🌈 RGB Guesser</h1>
           <div className="text-sm text-ink/60 w-16 text-right">Final</div>
         </header>
@@ -184,7 +184,7 @@ export default function RGBGuesser() {
               Play again
             </button>
             <a
-              href="#/colorguesser"
+              href="/games/colorguesser"
               className="flex-1 text-center border border-ink/20 text-ink font-medium py-3 px-6 rounded-lg hover:border-accent hover:text-accent transition-colors"
             >
               ← Modes
@@ -203,7 +203,7 @@ export default function RGBGuesser() {
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
       <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="#/colorguesser" className="back-link">← Back</a>
+        <a href="/games/colorguesser" className="back-link">← Back</a>
         <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🌈 RGB Guesser</h1>
         <div className="text-sm text-ink/60 whitespace-nowrap">
           {currentRound + 1}/{TOTAL_ROUNDS}

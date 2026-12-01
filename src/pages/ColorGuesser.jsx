@@ -13,7 +13,7 @@ export default function ColorGuesser() {
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
       <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="#/" className="back-link">← Games</a>
+        <a href="/games/" className="back-link">← Games</a>
         <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🎨 Color Guesser</h1>
         <div className="w-12" />
       </header>
@@ -24,7 +24,7 @@ export default function ColorGuesser() {
         </p>
 
         {/* RGB Guesser */}
-        <a href="#/colorguesser/rgb"
+        <a href="/games/colorguesser/rgb"
           className="w-full bg-white border border-ink/10 rounded-xl p-6 hover:border-accent hover:shadow-md transition-all group"
         >
           <div className="flex items-start gap-4">
@@ -45,7 +45,7 @@ export default function ColorGuesser() {
         </a>
 
         {/* Swatch → Name */}
-        <a href="#/colorguesser/swatchquiz"
+        <a href="/games/colorguesser/swatchquiz"
           className="w-full bg-white border border-ink/10 rounded-xl p-6 hover:border-accent hover:shadow-md transition-all group"
         >
           <div className="flex items-start gap-4">
@@ -64,7 +64,7 @@ export default function ColorGuesser() {
         </a>
 
         {/* Name → Swatch */}
-        <a href="#/colorguesser/namequiz"
+        <a href="/games/colorguesser/namequiz"
           className="w-full bg-white border border-ink/10 rounded-xl p-6 hover:border-accent hover:shadow-md transition-all group"
         >
           <div className="flex items-start gap-4">
@@ -83,7 +83,7 @@ export default function ColorGuesser() {
         </a>
 
         {/* Indonesian Color Names */}
-        <a href="#/colorguesser/idquiz"
+        <a href="/games/colorguesser/idquiz"
           className="w-full bg-white border border-ink/10 rounded-xl p-6 hover:border-accent hover:shadow-md transition-all group"
         >
           <div className="flex items-start gap-4">

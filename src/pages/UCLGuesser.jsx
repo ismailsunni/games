@@ -166,7 +166,7 @@ function ShareButton({ date, hints, won }) {
   const [copied, setCopied] = useState(false)
   const rows = hints.map((h) =>
     [h.country, h.seasons, h.debut, h.best, h.titles].map(([g, a]) => (g === a ? '🟩' : '⬜')).join('') + (h.h2h.length ? ' 🤝' : ''))
-  const text = `⚽ UCL Club Guesser ${date}\n${won ? hints.length : 'X'}/${MAX_GUESSES}\n${rows.join('\n')}\n${location.origin}${location.pathname}#/uclguesser`
+  const text = `⚽ UCL Club Guesser ${date}\n${won ? hints.length : 'X'}/${MAX_GUESSES}\n${rows.join('\n')}\n${location.origin}/games/uclguesser`
   const share = async () => {
     try {
       if (navigator.share) return await navigator.share({ text })
@@ -262,7 +262,7 @@ export default function UCLGuesser() {
     <div className="min-h-screen bg-paper font-body">
       <header className="app-header px-6 py-4">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <a href="#/" className="back-link">← Games</a>
+          <a href="/games/" className="back-link">← Games</a>
           <div className="flex gap-1 bg-white border border-ink/10 rounded-lg p-1 text-sm">
             {[['daily', '📅 Daily'], ['practice', '🎲 Practice']].map(([m, label]) => (
               <button

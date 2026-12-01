@@ -94,7 +94,7 @@ function ShareButton({ label, answers, solvedAt, used, won, time }) {
   const cells = answers.map((_, b) => (solvedAt[b] >= 0 ? keycap(solvedAt[b] + 1) : '🟥🟥'))
   const rows = [0, 8, 16, 24].map((i) => cells.slice(i, i + 8).join(' '))
   const solved = solvedAt.filter((s) => s >= 0).length
-  const text = `🇮🇩 KataTigaDua ${label}\n${solved}/${BOARDS} · ${won ? used : 'X'}/${MAX}${time ? ` · ⏱ ${time}` : ''}\n${rows.join('\n')}\n${location.origin}${location.pathname}#/katatigadua`
+  const text = `🇮🇩 KataTigaDua ${label}\n${solved}/${BOARDS} · ${won ? used : 'X'}/${MAX}${time ? ` · ⏱ ${time}` : ''}\n${rows.join('\n')}\n${location.origin}/games/katatigadua`
   const share = async () => {
     try {
       if (navigator.share) return await navigator.share({ text })
@@ -297,7 +297,7 @@ export default function KataTigaDua() {
   return (
     <div className="min-h-screen bg-paper font-body">
       <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="#/" className="back-link">← Games</a>
+        <a href="/games/" className="back-link">← Games</a>
         <h1 className="font-display text-lg sm:text-xl font-bold text-ink whitespace-nowrap">🇮🇩 KataTigaDua</h1>
       </header>
       <main className="max-w-5xl mx-auto px-4 pt-4">
