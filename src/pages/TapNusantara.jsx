@@ -147,7 +147,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
           <p className="font-display text-xl font-bold text-ink">Total {total}<span className="text-ink/40 text-base">/{ROUNDS * 100}</span></p>
         ) : (
           <div>
-            <p className="text-xs text-ink/50">Round {cur + 1}/{ROUNDS} · {a.province}</p>
+            <p className="text-xs text-ink/50">Round {cur + 1}/{ROUNDS}{revealed && ` · ${a.province}`}</p>
             <p className="font-display text-xl sm:text-2xl font-bold text-ink">{a.name}</p>
           </div>
         )}
