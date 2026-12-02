@@ -2,17 +2,18 @@ import 'ol/ol.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Map from 'ol/Map'
 import View from 'ol/View'
-import VectorTileLayer from 'ol/layer/VectorTile'
+import TileLayer from 'ol/layer/Tile'
+import XYZ from 'ol/source/XYZ'
 import VectorLayer from 'ol/layer/Vector'
 import VectorSource from 'ol/source/Vector'
 import Feature from 'ol/Feature'
 import Point from 'ol/geom/Point'
 import LineString from 'ol/geom/LineString'
+import MultiPolygon from 'ol/geom/MultiPolygon'
 import { Attribution } from 'ol/control'
 import { fromLonLat, toLonLat, transformExtent } from 'ol/proj'
-import { boundingExtent } from 'ol/extent'
+import { createEmpty, extend, isEmpty } from 'ol/extent'
 import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
-import { applyBackground, applyStyle } from 'ol-mapbox-style'
 import places from '../data/wilayah.json'
 
 const ROUNDS = 5
@@ -30,9 +31,18 @@ function pick(seed) {
     return ((h ^= h >>> 16) >>> 0) / 4294967296
   }
   const out = new Set()
-  while (out.size < ROUNDS) out.add(places[Math.floor(rand() * places.length)])
-  return [...out].map(([name, province, lat, lng]) => ({ name, province, lat, lng }))
+  while (out.size < ROUNDS) out.add(Math.floor(rand() * places.length))
+  return [...out].map((i) => ({ i, name: places[i][0], province: places[i][1] }))
 }
+
+// Kab/kota boundaries (scripts/build-wilayah-shapes.py), lazy-loaded: [place][polygon][ring][[lng, lat]]
+const decode = (r) => {
+  const out = []
+  for (let i = 0, x = 0, y = 0; i < r.length; i += 2) out.push([(x += r[i]) / 1000, (y += r[i + 1]) / 1000])
+  return out
+}
+let shapesP
+const loadShapes = () => (shapesP ??= import('../data/wilayah-shapes.json').then((m) => m.default.map((mp) => mp.map((p) => p.map(decode)))))
 
 function distKm([lng1, lat1], [lng2, lat2]) {
   const r = (d) => (d * Math.PI) / 180
@@ -40,19 +50,37 @@ function distKm([lng1, lat1], [lng2, lat2]) {
   return 12742 * Math.asin(Math.sqrt(a))
 }
 
-const scoreOf = (km) => Math.round(100 * Math.exp(-km / 300))
+// Distance from p to the area: 0 if inside (even-odd over all rings), else to the nearest boundary point `at`.
+function locate(p, mp) {
+  const k = Math.cos((p[1] * Math.PI) / 180)
+  let inside = false, best = Infinity, at
+  for (const r of mp.flat()) {
+    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const [ax, ay] = r[j], [bx, by] = r[i]
+      if ((by > p[1]) !== (ay > p[1]) && p[0] < ((ax - bx) * (p[1] - by)) / (ay - by) + bx) inside = !inside
+      const dx = (bx - ax) * k, dy = by - ay
+      const t = Math.max(0, Math.min(1, ((p[0] - ax) * k * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy || 1)))
+      const q = [ax + t * (bx - ax), ay + t * dy]
+      const d = ((q[0] - p[0]) * k) ** 2 + (q[1] - p[1]) ** 2
+      if (d < best) { best = d; at = q }
+    }
+  }
+  return inside ? { km: 0 } : { km: distKm(p, at), at }
+}
+
+const scoreOf = (km) => Math.round(100 * Math.exp(-km / 150))
 const emoji = (s) => (s >= 80 ? '🟩' : s >= 50 ? '🟨' : s >= 20 ? '🟧' : '🟥')
 
 const pinStyle = (color, label) => new Style({
   image: new CircleStyle({ radius: 7, fill: new Fill({ color }), stroke: new Stroke({ color: '#fff', width: 2 }) }),
   text: label && new Text({ text: label, offsetY: -16, font: 'bold 12px Inter, sans-serif', fill: new Fill({ color: '#111' }), stroke: new Stroke({ color: '#fff', width: 3 }) }),
 })
-const lineStyle = new Style({ stroke: new Stroke({ color: '#64748b', width: 2, lineDash: [6, 6] }) })
-
-let baseStyle
-const loadBaseStyle = () => (baseStyle ??= fetch('https://tiles.openfreemap.org/styles/liberty')
-  .then((r) => r.json())
-  .then((s) => ({ ...s, layers: s.layers.filter((l) => l.type === 'background' || (l.source === 'openmaptiles' && l.type !== 'symbol')) })))
+const areaStyle = (label) => new Style({
+  fill: new Fill({ color: 'rgba(239, 68, 68, 0.25)' }),
+  stroke: new Stroke({ color: '#ef4444', width: 2 }),
+  text: new Text({ text: label, overflow: true, font: 'bold 12px Inter, sans-serif', fill: new Fill({ color: '#111' }), stroke: new Stroke({ color: '#fff', width: 3 }) }),
+})
+const lineStyle = new Style({ stroke: new Stroke({ color: '#fff', width: 2, lineDash: [6, 6] }) })
 
 function useMap(ref, onTap) {
   const [api, setApi] = useState(null)
@@ -60,9 +88,15 @@ function useMap(ref, onTap) {
   useEffect(() => { tapRef.current = onTap })
 
   useEffect(() => {
-    const base = new VectorTileLayer({ declutter: false })
-    loadBaseStyle().then((style) => { applyStyle(base, style, 'openmaptiles'); applyBackground(base, style) })
-    const source = new VectorSource()
+    // Satellite only — no labels or borders to give the answer away.
+    const base = new TileLayer({
+      source: new XYZ({
+        url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg',
+        maxZoom: 13,
+        attributions: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2023)',
+      }),
+    })
+    const source = new VectorSource({ attributions: 'Boundaries: <a href="https://www.geoboundaries.org">geoBoundaries</a> (CC BY 3.0 IGO)' })
     const view = new View({ extent: INDONESIA, constrainOnlyCenter: true, maxZoom: 12 })
     const map = new Map({
       target: ref.current,
@@ -85,6 +119,8 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
   const [cur, setCur] = useState(Math.min(initial.length, ROUNDS))
   const [pin, setPin] = useState(null)
   const [copied, setCopied] = useState(false)
+  const [shapes, setShapes] = useState(null)
+  useEffect(() => { loadShapes().then(setShapes) }, [])
   const done = cur >= ROUNDS
   const revealed = rounds.length > cur
   const total = rounds.reduce((s, r) => s + r.score, 0)
@@ -95,27 +131,30 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
     const { source, view } = map
     source.clear()
     const shown = done ? answers.map((a, i) => [a, rounds[i]]) : [[answers[cur], revealed ? rounds[cur] : null]]
-    const coords = []
+    const ext = createEmpty()
     for (const [a, r] of shown) {
-      if (!r) continue
-      const g = fromLonLat(r.guess), t = fromLonLat([a.lng, a.lat])
-      coords.push(g, t)
-      const line = new Feature(new LineString([g, t])); line.setStyle(lineStyle)
+      if (!r || !shapes) continue
+      const area = new Feature(new MultiPolygon(shapes[a.i]).transform('EPSG:4326', 'EPSG:3857')); area.setStyle(areaStyle(a.name))
+      const g = fromLonLat(r.guess)
       const gp = new Feature(new Point(g)); gp.setStyle(pinStyle('#3b82f6'))
-      const tp = new Feature(new Point(t)); tp.setStyle(pinStyle('#ef4444', a.name))
-      source.addFeatures([line, gp, tp])
+      source.addFeatures([area, gp])
+      if (r.at) {
+        const line = new Feature(new LineString([g, fromLonLat(r.at)])); line.setStyle(lineStyle)
+        source.addFeature(line)
+      }
+      extend(ext, area.getGeometry().getExtent())
+      extend(ext, gp.getGeometry().getExtent())
     }
     if (!revealed && !done && pin) {
       const p = new Feature(new Point(fromLonLat(pin))); p.setStyle(pinStyle('#3b82f6'))
       source.addFeature(p)
     }
-    if (coords.length) view.fit(boundingExtent(coords), { padding: [60, 40, 60, 40], maxZoom: 8, duration: 500 })
-  }, [map, answers, rounds, cur, pin, revealed, done])
+    if (!isEmpty(ext)) view.fit(ext, { padding: [60, 40, 60, 40], maxZoom: 8, duration: 500 })
+  }, [map, shapes, answers, rounds, cur, pin, revealed, done])
 
   function confirm() {
-    const a = answers[cur]
-    const km = distKm(pin, [a.lng, a.lat])
-    const next = [...rounds, { guess: pin, km: Math.round(km), score: scoreOf(km) }]
+    const { km, at } = locate(pin, shapes[answers[cur].i])
+    const next = [...rounds, { guess: pin, at, km: Math.round(km), score: scoreOf(km) }]
     setRounds(next)
     setPin(null)
     onChange?.(next)
@@ -166,7 +205,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
         {done ? (
           <>
             <ul className="text-sm text-ink/70">
-              {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {rounds[i].km} km · <b className="text-ink">{rounds[i].score}</b></li>)}
+              {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {rounds[i].km ? `${rounds[i].km} km` : 'inside'} · <b className="text-ink">{rounds[i].score}</b></li>)}
             </ul>
             <div className="flex gap-2">
               <button onClick={share} className={btn}>{copied ? '✅ Copied!' : '📤 Share'}</button>
@@ -175,13 +214,13 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
           </>
         ) : revealed ? (
           <>
-            <p className="text-ink">{emoji(r.score)} <b>{r.km} km</b> away · <b>+{r.score}</b></p>
+            <p className="text-ink">{emoji(r.score)} {r.km ? <><b>{r.km} km</b> away</> : <b>Inside!</b>} · <b>+{r.score}</b></p>
             <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Next →' : 'See results'}</button>
           </>
         ) : (
           <>
             <p className="text-sm text-ink/60">{pin ? 'Tap again to move your pin.' : 'Tap the map where you think it is.'}</p>
-            <button onClick={confirm} disabled={!pin} className={btn}>Confirm</button>
+            <button onClick={confirm} disabled={!pin || !shapes} className={btn}>Confirm</button>
           </>
         )}
       </div>
