@@ -45,12 +45,23 @@ export default {
           '0%':   { opacity: '0', transform: 'translateY(10px)' },
           '100%': { opacity: '1', transform: 'translateY(0)'    },
         },
+        hold: {
+          '0%':   { opacity: '0', transform: 'translate(-50%, -50%) scale(0.2)' },
+          '100%': { opacity: '1', transform: 'translate(-50%, -50%) scale(1)'   },
+        },
+        shake: {
+          '0%, 100%': { transform: 'translateX(0)' },
+          '25%, 75%': { transform: 'translateX(-6px)' },
+          '50%':      { transform: 'translateX(6px)' },
+        },
       },
       animation: {
         'deal-in':     'dealIn 0.22s ease-out both',
         'discard-out': 'discardOut 0.18s ease-in both',
         'flip-in':     'flipIn 0.2s ease-out both',
         'slide-up':    'slideUp 0.18s ease-out both',
+        'hold':        'hold 0.6s linear both',
+        'shake':       'shake 0.3s ease-in-out',
       },
     },
   },

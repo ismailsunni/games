@@ -22,6 +22,7 @@ import UCLGuesser from './pages/UCLGuesser'
 import KataTigaDua from './pages/KataTigaDua'
 import Semantika from './pages/Semantika'
 import TapNusantara from './pages/TapNusantara'
+import AcakKata from './pages/AcakKata'
 
 function UpdateToast({ route }) {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
@@ -78,6 +79,7 @@ export default function App() {
   else if (route === '/katatigadua') page = <KataTigaDua />
   else if (route === '/tapnusantara') page = <TapNusantara />
   else if (route === '/semantika') page = <Semantika />
+  else if (route === '/acakkata') page = <AcakKata />
   else page = <GameList />
 
   return (

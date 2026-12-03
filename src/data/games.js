@@ -1,5 +1,16 @@
 export const games = [
   {
+    id: 'acakkata',
+    name: 'AcakKata',
+    description: 'Unscramble 18 Indonesian kata dasar, 30 seconds and one shuffle each. Daily and practice modes.',
+    emoji: '🔤',
+    href: '/games/acakkata',
+    category: 'Word',
+    tile: 'from-amber-400 to-orange-600',
+    badge: 'New',
+    featured: true,
+  },
+  {
     id: 'tapnusantara',
     name: 'TapNusantara',
     description: 'Tap where each Indonesian kabupaten/kota is on the map. 5 places a day, up to 100 points each.',

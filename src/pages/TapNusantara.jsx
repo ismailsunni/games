@@ -15,8 +15,11 @@ import { fromLonLat, toLonLat, transformExtent } from 'ol/proj'
 import { createEmpty, extend, isEmpty } from 'ol/extent'
 import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
 import places from '../data/wilayah.json'
+import Countdown from '../components/Countdown'
 
 const ROUNDS = 5
+const TIME = 30
+const HOLD_MS = 600
 const INDONESIA = transformExtent([94, -11.5, 141.5, 6.5], 'EPSG:4326', 'EPSG:3857')
 
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -106,7 +109,7 @@ function useMap(ref, onTap) {
     })
     view.fit(INDONESIA)
     map.on('click', (e) => tapRef.current(toLonLat(e.coordinate)))
-    setApi({ source, view })
+    setApi({ map, source, view })
     return () => map.setTarget(null)
   }, [ref])
 
@@ -124,7 +127,10 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
   const done = cur >= ROUNDS
   const revealed = rounds.length > cur
   const total = rounds.reduce((s, r) => s + r.score, 0)
-  const map = useMap(mapRef, (p) => !revealed && !done && setPin(p))
+  const playing = !revealed && !done && !!shapes
+  const map = useMap(mapRef, (p) => playing && setPin(p))
+  const hold = useRef(null)
+  const [ring, setRing] = useState(null)
 
   useEffect(() => {
     if (!map) return
@@ -135,14 +141,16 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
     for (const [a, r] of shown) {
       if (!r || !shapes) continue
       const area = new Feature(new MultiPolygon(shapes[a.i]).transform('EPSG:4326', 'EPSG:3857')); area.setStyle(areaStyle(a.name))
+      source.addFeature(area)
+      extend(ext, area.getGeometry().getExtent())
+      if (!r.guess) continue
       const g = fromLonLat(r.guess)
       const gp = new Feature(new Point(g)); gp.setStyle(pinStyle('#3b82f6'))
-      source.addFeatures([area, gp])
+      source.addFeature(gp)
       if (r.at) {
         const line = new Feature(new LineString([g, fromLonLat(r.at)])); line.setStyle(lineStyle)
         source.addFeature(line)
       }
-      extend(ext, area.getGeometry().getExtent())
       extend(ext, gp.getGeometry().getExtent())
     }
     if (!revealed && !done && pin) {
@@ -152,12 +160,36 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
     if (!isEmpty(ext)) view.fit(ext, { padding: [60, 40, 60, 40], maxZoom: 8, duration: 500 })
   }, [map, shapes, answers, rounds, cur, pin, revealed, done])
 
-  function confirm() {
-    const { km, at } = locate(pin, shapes[answers[cur].i])
-    const next = [...rounds, { guess: pin, at, km: Math.round(km), score: scoreOf(km) }]
+  function confirm(p) {
+    cancelHold()
+    let round = { guess: null, km: null, score: 0 }
+    if (p) {
+      const { km, at } = locate(p, shapes[answers[cur].i])
+      round = { guess: p, at, km: Math.round(km), score: scoreOf(km) }
+    }
+    const next = [...rounds, round]
     setRounds(next)
     setPin(null)
     onChange?.(next)
+  }
+
+  // Press and hold on the map to drop the pin and confirm in one go.
+  function cancelHold() {
+    clearTimeout(hold.current?.t)
+    hold.current = null
+    setRing(null)
+  }
+  function startHold(e) {
+    if (!playing || !map) return
+    if (hold.current || !e.isPrimary) return cancelHold() // second finger → pinch
+    const rect = mapRef.current.getBoundingClientRect()
+    const px = [e.clientX - rect.left, e.clientY - rect.top]
+    hold.current = { x: e.clientX, y: e.clientY, t: setTimeout(() => confirm(toLonLat(map.map.getCoordinateFromPixel(px))), HOLD_MS) }
+    setRing(px)
+  }
+  function moveHold(e) {
+    const h = hold.current
+    if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) cancelHold()
   }
 
   function nextRound() {
@@ -178,6 +210,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
   const a = answers[Math.min(cur, ROUNDS - 1)]
   const r = rounds[cur]
   const btn = 'bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 disabled:opacity-40'
+  const dist = (r) => (r.km == null ? "time's up" : r.km ? `${r.km} km` : 'inside')
 
   return (
     <>
@@ -199,31 +232,42 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
         </div>
       </div>
 
-      <div ref={mapRef} className={`h-[60vh] rounded-xl overflow-hidden border border-ink/10 bg-canvas ${!revealed && !done ? 'cursor-crosshair' : ''}`} />
-
-      <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-        {done ? (
-          <>
-            <ul className="text-sm text-ink/70">
-              {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {rounds[i].km ? `${rounds[i].km} km` : 'inside'} · <b className="text-ink">{rounds[i].score}</b></li>)}
-            </ul>
-            <div className="flex gap-2">
-              <button onClick={share} className={btn}>{copied ? '✅ Copied!' : '📤 Share'}</button>
-              {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">New game</button>}
-            </div>
-          </>
-        ) : revealed ? (
-          <>
-            <p className="text-ink">{emoji(r.score)} {r.km ? <><b>{r.km} km</b> away</> : <b>Inside!</b>} · <b>+{r.score}</b></p>
-            <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Next →' : 'See results'}</button>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-ink/60">{pin ? 'Tap again to move your pin.' : 'Tap the map where you think it is.'}</p>
-            <button onClick={confirm} disabled={!pin || !shapes} className={btn}>Confirm</button>
-          </>
+      <div className="relative select-none" onContextMenu={(e) => e.preventDefault()}>
+        <div
+          ref={mapRef}
+          onPointerDown={startHold} onPointerMove={moveHold} onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold}
+          className={`h-[calc(100dvh-12rem)] min-h-[320px] sm:h-[60vh] rounded-xl overflow-hidden border border-ink/10 bg-canvas ${playing ? 'cursor-crosshair' : ''}`}
+        />
+        {ring && <div className="pointer-events-none absolute w-16 h-16 rounded-full border-4 border-white bg-accent/40 animate-hold" style={{ left: ring[0], top: ring[1] }} />}
+        {playing && <Countdown key={cur} secs={TIME} onEnd={() => confirm(pin)} className="absolute top-2 right-2 shadow-md" />}
+        {!done && (
+          <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 bg-surface/90 backdrop-blur rounded-lg px-3 py-2 shadow-md">
+            {revealed ? (
+              <>
+                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Time&apos;s up</b> : r.km ? <><b>{r.km} km</b> away</> : <b>Inside!</b>} · <b>+{r.score}</b></p>
+                <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Next →' : 'See results'}</button>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-ink/60">{pin ? 'Tap to move, or hold to confirm.' : 'Tap the map, or hold to confirm.'}</p>
+                <button onClick={() => confirm(pin)} disabled={!pin || !shapes} className={btn}>Confirm</button>
+              </>
+            )}
+          </div>
         )}
       </div>
+
+      {done && (
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <ul className="text-sm text-ink/70">
+            {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className="text-ink">{rounds[i].score}</b></li>)}
+          </ul>
+          <div className="flex gap-2">
+            <button onClick={share} className={btn}>{copied ? '✅ Copied!' : '📤 Share'}</button>
+            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">New game</button>}
+          </div>
+        </div>
+      )}
     </>
   )
 }
@@ -250,8 +294,8 @@ export default function TapNusantara() {
         <h1 className="font-display text-lg sm:text-xl font-bold text-ink whitespace-nowrap">📍 TapNusantara</h1>
       </header>
       <main className="max-w-5xl mx-auto px-4 pt-4">
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <p className="text-sm text-ink/60">Tap where each kabupaten/kota is on the map. Up to 100 points per round, the closer the better.</p>
+        <div className="flex items-start justify-end sm:justify-between gap-3 mb-3">
+          <p className="hidden sm:block text-sm text-ink/60">Tap where each kabupaten/kota is on the map. {TIME}s per round, up to 100 points, the closer the better.</p>
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
@@ -259,7 +303,7 @@ export default function TapNusantara() {
           </div>
         </div>
         {mode === 'daily' ? <Daily key="daily" /> : <Practice key="practice" />}
-        <p className="pb-6 text-center text-xs text-ink/40">
+        <p className="py-3 pb-6 text-center text-xs text-ink/40">
           Koordinat dari <a href="https://www.wikidata.org" className="underline hover:text-accent">Wikidata</a> (CC0) · Peta © OpenFreeMap, OpenStreetMap
         </p>
       </main>
