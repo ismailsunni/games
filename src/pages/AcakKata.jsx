@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Countdown from '../components/Countdown'
 import AppHeader from '../components/AppHeader'
 
-const LEVELS = [['Mudah', 5, 6], ['Sedang', 7, 8], ['Sulit', 9, 10]]
-const PER_LEVEL = 6
-const TOTAL = LEVELS.length * PER_LEVEL
+const TOTAL = 18
+const MIN = 4
+const MAX = 10
 const TIME = 30
 
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -32,27 +32,24 @@ function shuffle(letters, rand, avoid) {
   return [...letters]
 }
 
-// 6 words per level, each a random length within the level's range, shortest first.
-// Each of Sulit's last 2 words is an 11+ letter word (pooled under XL) half the time.
+// Lengths ramp from MIN to MAX (stratified, so never decreasing).
+// Each of the last 2 words is an 11+ letter word (pooled under XL) half the time.
 const XL = 11
 function pick(data, seed) {
   const rand = rng(seed)
   const out = new Set()
-  for (const [, min, max] of LEVELS) {
-    const lens = Array.from({ length: PER_LEVEL }, () => min + Math.floor(rand() * (max - min + 1))).sort((a, b) => a - b)
-    if (max === LEVELS.at(-1)[2]) for (const k of [PER_LEVEL - 2, PER_LEVEL - 1]) if (rand() < 0.5) lens[k] = XL
-    for (const n of lens) {
-      const pool = data.byLen[n]
-      let w
-      do w = pool[Math.floor(rand() * pool.length)]
-      while (out.has(w))
-      out.add(w)
-    }
+  for (let i = 0; i < TOTAL; i++) {
+    const n = i >= TOTAL - 2 && rand() < 0.5 ? XL : MIN + Math.floor(((i + rand()) * (MAX - MIN + 1)) / TOTAL)
+    const pool = data.byLen[n]
+    let w
+    do w = pool[Math.floor(rand() * pool.length)]
+    while (out.has(w))
+    out.add(w)
   }
   return [...out].map((word) => ({ word, tiles: shuffle(word, rand, (s) => data.valid.has(s)) }))
 }
 
-const emoji = (r) => (!r.ok ? '🟥' : r.t < 10 ? '🟩' : r.t < 20 ? '🟨' : '🟧')
+const emoji = (r) => (r.pass ? '⬜' : !r.ok ? '🟥' : r.t < 10 ? '🟩' : r.t < 20 ? '🟨' : '🟧')
 
 function Word({ word, tiles: initialTiles, valid, onDone }) {
   const [tiles, setTiles] = useState(initialTiles)
@@ -99,30 +96,30 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
     return () => window.removeEventListener('keydown', h)
   }, [])
 
-  const tile = `rounded-lg flex items-center justify-center font-display font-bold uppercase ${word.length > 10 ? 'text-lg' : word.length > 8 ? 'text-xl' : 'text-2xl'}`
-  const size = { width: `min(3.5rem, calc((100vw - 2rem) / ${word.length} - 0.375rem))`, aspectRatio: '1' }
+  const tile = 'w-12 h-12 sm:w-14 sm:h-14 rounded-lg flex items-center justify-center font-display text-2xl font-bold uppercase'
   return (
     <div className="flex flex-col items-center gap-5">
       <Countdown secs={TIME} onEnd={() => onDone({ ok: false })} />
-      <div className={`flex gap-1.5 ${wrong ? 'animate-shake' : ''}`}>
+      <div className={`flex flex-wrap justify-center gap-1.5 ${wrong ? 'animate-shake' : ''}`}>
         {tiles.map((_, k) => {
           const j = picked[k]
           return (
-            <button key={k} onClick={back} style={size} className={`${tile} border-2 ${j != null ? (wrong ? 'border-red-500 text-red-500' : 'border-accent text-ink') : 'border-ink/15'}`}>
+            <button key={k} onClick={back} className={`${tile} border-2 ${j != null ? (wrong ? 'border-red-500 text-red-500' : 'border-accent text-ink') : 'border-ink/15'}`}>
               {j != null && tiles[j]}
             </button>
           )
         })}
       </div>
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap justify-center gap-1.5">
         {tiles.map((l, i) => (
-          <button key={i} onClick={() => add(i)} style={size} disabled={picked.includes(i)} className={`${tile} bg-ink text-paper shadow-md active:scale-95 transition disabled:opacity-15`}>{l}</button>
+          <button key={i} onClick={() => add(i)} disabled={picked.includes(i)} className={`${tile} bg-ink text-paper shadow-md active:scale-95 transition disabled:opacity-15`}>{l}</button>
         ))}
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap justify-center gap-2">
         <button onClick={back} disabled={!picked.length} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">⌫ Hapus</button>
         <button onClick={clear} disabled={!picked.length} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">✕ Kosongkan</button>
         <button onClick={reshuffle} disabled={shuffled} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">🔀 Acak {shuffled ? '(0)' : '(1)'}</button>
+        <button onClick={() => onDone({ ok: false, pass: true })} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink">⏭ Lewati</button>
       </div>
       <p className="hidden sm:block text-xs text-ink/40">Ketik hurufnya · Backspace hapus · Esc kosongkan · Spasi/Shift acak</p>
     </div>
@@ -147,7 +144,7 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
   }
 
   async function share() {
-    const rows = LEVELS.map((_, l) => results.slice(l * PER_LEVEL, (l + 1) * PER_LEVEL).map(emoji).join('')).join('\n')
+    const rows = [0, 6, 12].map((i) => results.slice(i, i + 6).map(emoji).join('')).join('\n')
     const text = `🔤 AcakKata ${label}\n${found}/${TOTAL}\n${rows}\n${location.origin}/games/acakkata`
     try {
       if (navigator.share) return await navigator.share({ text })
@@ -159,17 +156,9 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
 
   return (
     <div className="flex flex-col items-center gap-6">
-      <div className="flex flex-wrap justify-center gap-3">
-        {LEVELS.map(([name], l) => (
-          <div key={name} className="flex flex-col items-center gap-1">
-            <span className={`text-xs ${Math.floor(cur / PER_LEVEL) === l && !done ? 'text-accent font-semibold' : 'text-ink/50'}`}>{name}</span>
-            <div className="flex gap-1">
-              {words.slice(l * PER_LEVEL, (l + 1) * PER_LEVEL).map((_, k) => {
-                const i = l * PER_LEVEL + k
-                return <span key={i} className={`w-3.5 h-3.5 sm:w-5 sm:h-5 rounded ${results[i] ? (results[i].ok ? 'bg-green-500' : 'bg-red-500') : i === cur ? 'border-2 border-accent' : 'border border-ink/15'}`} />
-              })}
-            </div>
-          </div>
+      <div className="flex gap-1">
+        {words.map((_, i) => (
+          <span key={i} className={`w-3.5 h-3.5 sm:w-5 sm:h-5 rounded ${results[i] ? (results[i].pass ? 'bg-ink/25' : results[i].ok ? 'bg-green-500' : 'bg-red-500') : i === cur ? 'border-2 border-accent' : 'border border-ink/15'}`} />
         ))}
       </div>
 
@@ -191,7 +180,7 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
         </>
       ) : (
         <>
-          {last && !last.ok && <p className="text-ink">⏰ Waktu habis! Jawabannya <b className="uppercase">{words[cur - 1].word}</b></p>}
+          {last && !last.ok && <p className="text-ink">{last.pass ? '⏭ Dilewati.' : '⏰ Waktu habis!'} Jawabannya <b className="uppercase">{words[cur - 1].word}</b></p>}
           <button onClick={() => setPlaying(true)} className={btn} autoFocus>
             {cur === 0 ? 'Mulai' : last && !last.ok ? 'Lanjut →' : `Lanjutkan (${cur + 1}/${TOTAL})`}
           </button>
@@ -203,7 +192,7 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
 
 function Daily({ data }) {
   const date = today()
-  const key = `acakkata-v5-${date}`
+  const key = `acakkata-v6-${date}`
   const words = useMemo(() => pick(data, `acak-${date}`), [data, date])
   return <Game data={data} words={words} initial={load(key) || []} onChange={(r) => save(key, r)} label={date} />
 }
@@ -223,7 +212,7 @@ export default function AcakKata() {
       const affixed = new Set(a.affixed.split(' '))
       const sem = s.answers.split(' ').filter((w) => /^[a-z]+$/.test(w) && !affixed.has(w))
       const byLen = {}
-      for (const w of [...five, ...sem.filter((w) => w.length > 5 && w.length < 8), ...a.long.split(' ')]) (byLen[Math.min(w.length, XL)] ??= new Set()).add(w)
+      for (const w of [...five, ...sem.filter((w) => w.length === 4 || (w.length > 5 && w.length < 8)), ...a.long.split(' ')]) (byLen[Math.min(w.length, XL)] ??= new Set()).add(w)
       for (const n in byLen) byLen[n] = [...byLen[n]]
       setData({ byLen, valid: new Set([...k.valid.split(' '), ...a.alt.split(' '), ...Object.values(byLen).flat()]) })
     })

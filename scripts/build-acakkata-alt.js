@@ -11,6 +11,6 @@ const key = (w) => [...w].sort().join('')
 const keys = new Set(answers.map(key))
 const known = new Set([...answers, ...k.valid.split(' ')])
 data.alt = [...new Set(fs.readFileSync(process.argv[2], 'utf8').split('\n'))]
-  .filter((w) => /^[a-z]{5,}$/.test(w) && !known.has(w) && keys.has(key(w)))
+  .filter((w) => /^[a-z]{4,}$/.test(w) && !known.has(w) && keys.has(key(w)))
   .join(' ')
 fs.writeFileSync(file, JSON.stringify(data, null, 1) + '\n')
