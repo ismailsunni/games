@@ -73,6 +73,24 @@ function locate(p, mp) {
 
 const scoreOf = (km) => Math.round(100 * Math.exp(-km / 150))
 const emoji = (s) => (s >= 80 ? '🟩' : s >= 50 ? '🟨' : s >= 20 ? '🟧' : '🟥')
+const tint = (s) => (s >= 80 ? 'bg-green-500' : s >= 50 ? 'bg-yellow-400' : s >= 20 ? 'bg-orange-500' : 'bg-red-500')
+
+// A bit of trivia from Indonesian Wikipedia, skipping the "X adalah kabupaten di provinsi Y" opener when there's more.
+const wikiTitle = (name) => name.replace(/^Kab\. /, 'Kabupaten ')
+function useFact(name) {
+  const [fact, setFact] = useState({})
+  useEffect(() => {
+    if (!name) return
+    fetch(`https://id.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle(name))}`)
+      .then((r) => r.json())
+      .then(({ extract = '' }) => {
+        const s = extract.split(/(?<=[.!?])\s+(?=[A-Z])/)
+        setFact({ name, text: (s.length > 1 ? s.slice(1, 3) : s).join(' ') })
+      })
+      .catch(() => {})
+  }, [name])
+  return name && fact.name === name ? fact.text : null
+}
 
 const pinStyle = (color, label) => new Style({
   image: new CircleStyle({ radius: 7, fill: new Fill({ color }), stroke: new Stroke({ color: '#fff', width: 2 }) }),
@@ -211,6 +229,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
   const r = rounds[cur]
   const btn = 'bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 disabled:opacity-40'
   const dist = (r) => (r.km == null ? "time's up" : r.km ? `${r.km} km` : 'inside')
+  const fact = useFact(revealed ? a.name : null)
 
   return (
     <>
@@ -225,7 +244,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
         )}
         <div className="flex gap-1">
           {Array.from({ length: ROUNDS }, (_, i) => (
-            <span key={i} className={`w-8 h-8 rounded-md flex items-center justify-center text-xs font-bold ${rounds[i] ? 'bg-ink/10 text-ink' : 'border border-ink/15 text-ink/30'}`}>
+            <span key={i} className={`w-8 h-8 rounded-md flex items-center justify-center text-xs font-bold ${rounds[i] ? `${tint(rounds[i].score)} text-white` : 'border border-ink/15 text-ink/30'}`}>
               {rounds[i]?.score ?? i + 1}
             </span>
           ))}
@@ -241,9 +260,14 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
         {ring && <div className="pointer-events-none absolute w-16 h-16 rounded-full border-4 border-white bg-accent/40 animate-hold" style={{ left: ring[0], top: ring[1] }} />}
         {playing && <Countdown key={cur} secs={TIME} onEnd={() => confirm(pin)} className="absolute top-2 right-2 shadow-md" />}
         {!done && (
-          <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 bg-surface/90 backdrop-blur rounded-lg px-3 py-2 shadow-md">
+          <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-between gap-2 bg-surface/90 backdrop-blur rounded-lg px-3 py-2 shadow-md">
             {revealed ? (
               <>
+                {fact && (
+                  <p className="basis-full text-xs text-ink/70 line-clamp-3">
+                    💡 {fact} <a href={`https://id.wikipedia.org/wiki/${encodeURIComponent(wikiTitle(a.name))}`} target="_blank" rel="noreferrer" className="underline hover:text-accent">Wikipedia</a>
+                  </p>
+                )}
                 <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Time&apos;s up</b> : r.km ? <><b>{r.km} km</b> away</> : <b>Inside!</b>} · <b>+{r.score}</b></p>
                 <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Next →' : 'See results'}</button>
               </>
@@ -304,7 +328,7 @@ export default function TapNusantara() {
         </div>
         {mode === 'daily' ? <Daily key="daily" /> : <Practice key="practice" />}
         <p className="py-3 pb-6 text-center text-xs text-ink/40">
-          Koordinat dari <a href="https://www.wikidata.org" className="underline hover:text-accent">Wikidata</a> (CC0) · Peta © OpenFreeMap, OpenStreetMap
+          Koordinat dari <a href="https://www.wikidata.org" className="underline hover:text-accent">Wikidata</a> (CC0) · Fakta dari <a href="https://id.wikipedia.org" className="underline hover:text-accent">Wikipedia</a> (CC BY-SA) · Peta © OpenFreeMap, OpenStreetMap
         </p>
       </main>
     </div>

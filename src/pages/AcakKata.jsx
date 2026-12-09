@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Countdown from '../components/Countdown'
 
-const PER_LEN = 6 // 6 words each of 5, 6 and 7 letters
-const TOTAL = PER_LEN * 3
+const TOTAL = 18
 const TIME = 30
 // Affixed (non kata dasar) words in the Semantika list.
 const AFFIXED = new Set('petani penari menari aturan penulis pelukis pencuri berlari menulis membaca memasak mencuci bermain melihat tertawa membeli menjual mencari membuka menutup harapan ilmuwan bekerja belajar'.split(' '))
+// Kata dasar of 8+ letters (Semantika's long words are mostly affixed).
+const LONG = `matahari serigala kepiting semangka rambutan punggung televisi kacamata jembatan terminal restoran presiden komputer internet olahraga malaikat
+pangeran keluarga samudera belalang kecubung seberang tembikar rembulan ketumbar kangkung mentimun istimewa perangko angklung seruling saudagar pahlawan
+panglima sengsara astronot teleskop insinyur wartawan direktur prajurit kesatria bidadari pujangga tenggara apoteker revolusi geografi biografi akuarium
+ambulans orkestra flamingo rajawali mahasiswa nusantara kelelawar bianglala cakrawala bendahara gelombang kepompong bengkuang kedondong belimbing
+sejahtera bijaksana sederhana sandiwara bangsawan laksamana cemerlang mikroskop sutradara pengantin belantara demokrasi teknologi informasi astronomi
+fotografi harmonika tarantula helikopter matematika halilintar kelengkeng termometer kalkulator sekretaris proklamasi organisasi konstitusi dinosaurus
+konstruksi dirgantara trenggiling cinderamata universitas elektronika kontemporer khatulistiwa cenderawasih kalajengking laboratorium transportasi`.split(/\s+/)
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const load = (key) => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
@@ -32,13 +39,19 @@ function shuffle(letters, rand, avoid) {
   return [...letters]
 }
 
+// Word lengths ramp up from 5 to the longest pool, a few words per length.
 function pick(data, seed) {
   const rand = rng(seed)
-  return data.pools.flatMap((pool) => {
-    const out = new Set()
-    while (out.size < PER_LEN) out.add(pool[Math.floor(rand() * pool.length)])
-    return [...out]
-  }).map((word) => ({ word, tiles: shuffle(word, rand, (s) => data.valid.has(s)) }))
+  const { pools } = data
+  const out = new Set()
+  for (let k = 0; k < TOTAL; k++) {
+    const pool = pools[Math.floor(((k + rand()) * pools.length) / TOTAL)]
+    let w
+    do w = pool[Math.floor(rand() * pool.length)]
+    while (out.has(w))
+    out.add(w)
+  }
+  return [...out].map((word) => ({ word, tiles: shuffle(word, rand, (s) => data.valid.has(s)) }))
 }
 
 const emoji = (r) => (!r.ok ? '🟥' : r.t < 10 ? '🟩' : r.t < 20 ? '🟨' : '🟧')
@@ -86,7 +99,8 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
     return () => window.removeEventListener('keydown', h)
   }, [])
 
-  const tile = 'w-11 h-11 sm:w-14 sm:h-14 rounded-lg flex items-center justify-center font-display text-2xl font-bold uppercase'
+  const tile = `rounded-lg flex items-center justify-center font-display font-bold uppercase ${word.length > 8 ? 'text-xl' : 'text-2xl'}`
+  const size = { width: `min(3.5rem, calc((100vw - 2rem) / ${word.length} - 0.375rem))`, aspectRatio: '1' }
   return (
     <div className="flex flex-col items-center gap-5">
       <Countdown secs={TIME} onEnd={() => onDone({ ok: false })} />
@@ -94,7 +108,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
         {tiles.map((_, k) => {
           const j = picked[k]
           return (
-            <button key={k} onClick={back} className={`${tile} border-2 ${j != null ? (wrong ? 'border-red-500 text-red-500' : 'border-accent text-ink') : 'border-ink/15'}`}>
+            <button key={k} onClick={back} style={size} className={`${tile} border-2 ${j != null ? (wrong ? 'border-red-500 text-red-500' : 'border-accent text-ink') : 'border-ink/15'}`}>
               {j != null && tiles[j]}
             </button>
           )
@@ -102,7 +116,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
       </div>
       <div className="flex gap-1.5">
         {tiles.map((l, i) => (
-          <button key={i} onClick={() => add(i)} disabled={picked.includes(i)} className={`${tile} bg-ink text-paper shadow-md active:scale-95 transition disabled:opacity-15`}>{l}</button>
+          <button key={i} onClick={() => add(i)} style={size} disabled={picked.includes(i)} className={`${tile} bg-ink text-paper shadow-md active:scale-95 transition disabled:opacity-15`}>{l}</button>
         ))}
       </div>
       <div className="flex gap-2">
@@ -132,7 +146,7 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
   }
 
   async function share() {
-    const rows = [0, 1, 2].map((k) => results.slice(k * PER_LEN, (k + 1) * PER_LEN).map(emoji).join('')).join('\n')
+    const rows = [0, 6, 12].map((k) => results.slice(k, k + 6).map(emoji).join('')).join('\n')
     const text = `🔤 AcakKata ${label}\n${found}/${TOTAL}\n${rows}\n${location.origin}/games/acakkata`
     try {
       if (navigator.share) return await navigator.share({ text })
@@ -145,10 +159,8 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
   return (
     <div className="flex flex-col items-center gap-6">
       <div className="flex flex-wrap justify-center gap-1 max-w-sm">
-        {words.map((w, i) => (
-          <span key={i} className={`w-5 h-5 rounded text-[10px] flex items-center justify-center font-bold ${results[i] ? (results[i].ok ? 'bg-green-500 text-white' : 'bg-red-500 text-white') : i === cur ? 'border-2 border-accent' : 'border border-ink/15'}`}>
-            {w.word.length}
-          </span>
+        {words.map((_, i) => (
+          <span key={i} className={`w-5 h-5 rounded ${results[i] ? (results[i].ok ? 'bg-green-500' : 'bg-red-500') : i === cur ? 'border-2 border-accent' : 'border border-ink/15'}`} />
         ))}
       </div>
 
@@ -182,7 +194,7 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
 
 function Daily({ data }) {
   const date = today()
-  const key = `acakkata-${date}`
+  const key = `acakkata-v2-${date}`
   const words = useMemo(() => pick(data, `acak-${date}`), [data, date])
   return <Game data={data} words={words} initial={load(key) || []} onChange={(r) => save(key, r)} label={date} />
 }
@@ -200,7 +212,9 @@ export default function AcakKata() {
     Promise.all([import('../data/kata5.json'), import('../data/semantika.json')]).then(([{ default: k }, { default: s }]) => {
       const five = k.answers.split(' ')
       const sem = s.answers.split(' ').filter((w) => /^[a-z]+$/.test(w) && !AFFIXED.has(w))
-      const pools = [five, sem.filter((w) => w.length === 6), sem.filter((w) => w.length === 7)]
+      const byLen = {}
+      for (const w of [...five, ...sem.filter((w) => w.length > 5 && w.length < 8), ...LONG]) (byLen[w.length] ??= new Set()).add(w)
+      const pools = Object.keys(byLen).sort((a, b) => a - b).map((n) => [...byLen[n]]).filter((p) => p.length >= 4)
       setData({ pools, valid: new Set([...k.valid.split(' '), ...pools.flat()]) })
     })
   }, [])
