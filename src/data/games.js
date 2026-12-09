@@ -8,7 +8,7 @@ export const games = [
     category: 'Word',
     tile: 'from-amber-400 to-orange-600',
     badge: 'New',
-    featured: true,
+    daily: true,
   },
   {
     id: 'tapnusantara',
@@ -17,9 +17,9 @@ export const games = [
     emoji: '📍',
     href: '/games/tapnusantara',
     category: 'Geography',
-    tile: 'from-red-400 to-rose-600',
+    tile: 'from-emerald-400 to-teal-700',
     badge: 'New',
-    featured: true,
+    daily: true,
   },
   {
     id: 'semantika',
@@ -30,7 +30,7 @@ export const games = [
     category: 'Word',
     tile: 'from-violet-400 to-purple-700',
     badge: 'New',
-    featured: true,
+    daily: true,
   },
   {
     id: 'katatigadua',
@@ -40,7 +40,7 @@ export const games = [
     href: '/games/katatigadua',
     category: 'Word',
     tile: 'from-red-400 to-rose-600',
-    featured: true,
+    daily: true,
   },
   {
     id: 'uclguesser',
@@ -50,8 +50,7 @@ export const games = [
     href: '/games/uclguesser',
     category: 'Sports',
     tile: 'from-sky-400 to-indigo-600',
-    badge: 'Daily',
-    featured: true,
+    daily: true,
   },
   {
     id: 'tspreal',
@@ -61,7 +60,7 @@ export const games = [
     href: '/games/tspreal',
     category: 'Geography',
     tile: 'from-amber-300 to-orange-500',
-    featured: true,
+    unavailable: 'The street-routing database is paused for now. Request it and it will be switched back on.',
   },
   {
     id: 'tspgame',
@@ -71,7 +70,6 @@ export const games = [
     href: '/games/tspgame',
     category: 'Puzzle',
     tile: 'from-lime-300 to-emerald-500',
-    featured: true,
   },
   {
     id: 'mapguesser',
@@ -81,7 +79,6 @@ export const games = [
     href: '/games/mapguesser',
     category: 'Geography',
     tile: 'from-teal-300 to-cyan-600',
-    featured: true,
   },
   {
     id: 'ginrummy',
@@ -90,8 +87,7 @@ export const games = [
     emoji: '🃏',
     href: '/games/ginrummy',
     category: 'Cards',
-    tile: 'from-rose-400 to-red-600',
-    featured: true,
+    tile: 'from-green-600 to-emerald-800',
   },
   {
     id: 'colorguesser',
@@ -139,3 +135,5 @@ export const games = [
     tile: 'from-cyan-300 to-blue-500',
   },
 ]
+
+export const requestUrl = (game) => `https://github.com/ismailsunni/games/issues/new?title=${encodeURIComponent(`Request: ${game.name}`)}`

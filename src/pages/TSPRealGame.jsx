@@ -16,6 +16,7 @@ import { Attribution } from 'ol/control'
 import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
 import { supabase } from '../lib/supabase'
 import 'ol/ol.css'
+import AppHeader from '../components/AppHeader'
 
 // ── TSP Solver (Held-Karp) ───────────────────────────────────────────────────
 // Works on any distance matrix (real road distances here)
@@ -134,7 +135,7 @@ const CITY_CONFIG = {
 const geojsonFormat = new GeoJSON()
 
 // ── Map component ─────────────────────────────────────────────────────────────
-function GameMap({ landmarks, userRoute, optRoute, onLandmarkClick, phase, routeGeomMap, olMapRef: olMapRefProp, city, mode }) {
+function GameMap({ landmarks, userRoute, optRoute, onLandmarkClick, phase, routeGeomMap, onMap, city, mode }) {
   const mapRef       = useRef(null)
   const olMapRef     = useRef(null)
   const routeSrc     = useRef(new VectorSource())
@@ -187,7 +188,7 @@ function GameMap({ landmarks, userRoute, optRoute, onLandmarkClick, phase, route
     })
 
     olMapRef.current = map
-    if (olMapRefProp) olMapRefProp.current = map
+    onMap?.(map)
     return () => map.setTarget(null)
   }, []) // eslint-disable-line
 
@@ -313,7 +314,7 @@ function GameMap({ landmarks, userRoute, optRoute, onLandmarkClick, phase, route
           line.setStyle(new Style({
             stroke: new Stroke({ color: '#e63946', width: 4, lineCap: 'round' })
           }))
-        } catch (e) {
+        } catch {
           // fall through to straight-line placeholder
         }
       }
@@ -352,7 +353,7 @@ function GameMap({ landmarks, userRoute, optRoute, onLandmarkClick, phase, route
             line.setStyle(new Style({
               stroke: new Stroke({ color: '#22c55e', width: 4, lineCap: 'round', lineDash: [8, 4] })
             }))
-          } catch (e) {
+          } catch {
             // fall through to straight-line placeholder
           }
         }
@@ -430,7 +431,6 @@ export default function TSPRealGame() {
   const [allLandmarks, setAllLandmarks]           = useState([])
   const [landmarks, setLandmarks]                 = useState([])
   const [previewLandmarks, setPreviewLandmarks]   = useState([])
-  const [previewLoading, setPreviewLoading]       = useState(false)
   const [distMatrix, setDistMatrix]               = useState([])
   const [nodeCount, setNodeCount]                 = useState(5)
   const [mode, setMode]                           = useState('landmarks') // 'landmarks' | 'random'
@@ -479,11 +479,9 @@ export default function TSPRealGame() {
     } else {
       // Random mode: pre-fetch random road points
       let cancelled = false
-      setPreviewLoading(true)
       setPreviewLandmarks([])
       supabase.rpc(CITY_CONFIG[city].rpcs.getRandomPoints, { n: nodeCount }).then(({ data, error }) => {
         if (cancelled) return
-        setPreviewLoading(false)
         if (error || !data) return
         const normalized = data.map((pt, i) => ({
           id: pt.pt_id,
@@ -509,26 +507,6 @@ export default function TSPRealGame() {
     if (phase === 'result') setResultCollapsed(false)
   }, [phase])
 
-  const rerollLandmarks = useCallback(async () => {
-    if (mode === 'landmarks') {
-      if (allLandmarks.length > 0) {
-        setPreviewLandmarks(shuffle(allLandmarks).slice(0, nodeCount))
-      }
-    } else {
-      setPreviewLoading(true)
-      setPreviewLandmarks([])
-      const { data, error } = await supabase.rpc(CITY_CONFIG[city].rpcs.getRandomPoints, { n: nodeCount })
-      setPreviewLoading(false)
-      if (error || !data) return
-      const normalized = data.map((pt, i) => ({
-        id: pt.pt_id,
-        name: String.fromCharCode(65 + i),
-        lat: pt.lat,
-        lon: pt.lon,
-      }))
-      setPreviewLandmarks(normalized)
-    }
-  }, [allLandmarks, nodeCount, mode, city])
 
   // Fetch segment geometry (real street route) — non-blocking, updates state when ready
   const fetchSegGeom = useCallback(async (fromId, toId) => {
@@ -745,9 +723,7 @@ export default function TSPRealGame() {
   return (
     <div className="h-[100dvh] flex flex-col bg-paper font-body">
       {/* Header */}
-      <header className="app-header px-3 py-2 flex items-center gap-2 shrink-0 z-10">
-        <a href="/games/" className="back-link">← Games</a>
-        <h1 className="font-display text-base font-bold text-ink flex-1">🗺️ TSP Cities</h1>
+      <AppHeader title="🗺️ TSP Cities">
         {phase !== 'home' && (
           <button onClick={() => setShowStats(true)}
             className="text-sm text-ink/50 hover:text-accent font-medium border border-ink/20 px-3 py-1.5 rounded-lg hover:border-accent shrink-0">
@@ -760,7 +736,7 @@ export default function TSPRealGame() {
             ≡ <span className="hidden sm:inline">Menu</span>
           </button>
         )}
-      </header>
+      </AppHeader>
 
       {/* Map */}
       <div className="flex-1 relative overflow-hidden">
@@ -771,7 +747,7 @@ export default function TSPRealGame() {
           onLandmarkClick={handleLandmarkClick}
           phase={phase}
           routeGeomMap={routeGeomMap}
-          olMapRef={olMapRef}
+          onMap={(m) => { olMapRef.current = m }}
           city={city}
           mode={mode}
         />

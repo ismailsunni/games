@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react'
+import AppHeader from '../components/AppHeader'
 
 // ── Geometry ─────────────────────────────────────────────────
 function dist(a, b) {
@@ -227,11 +228,11 @@ function ConfigModal({ config, onChange, nodes, onReroll, onPlay, hasSaved, onCo
             <span className="text-xs font-semibold text-ink/50 uppercase tracking-wider">Cities</span>
             <span className="text-xs font-bold text-accent">{DIFFICULTIES[nodeCount]}</span>
           </div>
-          <div className="flex gap-1.5 flex-wrap">
+          <div className="grid grid-cols-8 gap-1">
             {[3,4,5,6,7,8,9,10].map(n => (
               <button key={n}
                 onClick={() => { onChange({ ...config, nodeCount: n }); onReroll(n) }}
-                className={['flex-1 min-w-[2.5rem] py-2 text-sm font-medium rounded-lg border transition-colors',
+                className={['py-2 text-sm font-medium rounded-lg border transition-colors',
                   nodeCount === n ? 'bg-ink text-paper border-ink' : 'bg-white text-ink/60 border-ink/20 hover:border-ink/40'].join(' ')}>
                 {n}
               </button>
@@ -496,25 +497,21 @@ export default function TSPGame() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <header className="app-header px-4 py-3">
-        <div className="max-w-2xl mx-auto flex items-center gap-2">
-          <a href="/games/" className="back-link">← Games</a>
-          <h1 className="font-display text-lg font-bold text-ink flex-1">🗺️ TSP Game</h1>
-          <button onClick={() => setShowStats(true)}
-            className="text-sm text-ink/50 hover:text-accent font-medium border border-ink/20 px-3 py-1.5 rounded-lg hover:border-accent shrink-0">
-            📊 Stats
+      <AppHeader title="🗺️ TSP Game">
+        <button onClick={() => setShowStats(true)} aria-label="Stats"
+          className="text-sm text-ink/50 hover:text-accent font-medium border border-ink/20 px-2.5 py-1.5 rounded-lg hover:border-accent shrink-0">
+          📊 <span className="hidden sm:inline">Stats</span>
+        </button>
+        {phase === 'playing' && (
+          <button onClick={handleGiveUp}
+            className={['text-sm font-medium border px-2.5 py-1.5 rounded-lg transition-colors shrink-0',
+              hasMoved
+                ? 'text-ink/50 hover:text-red-400 border-ink/20 hover:border-red-300'
+                : 'text-ink/50 hover:text-accent border-ink/20 hover:border-accent'].join(' ')}>
+            {hasMoved ? 'Give up' : 'New map'}
           </button>
-          {phase === 'playing' && (
-            <button onClick={handleGiveUp}
-              className={['text-sm font-medium border px-3 py-1.5 rounded-lg transition-colors shrink-0',
-                hasMoved
-                  ? 'text-ink/50 hover:text-red-400 border-ink/20 hover:border-red-300'
-                  : 'text-ink/50 hover:text-accent border-ink/20 hover:border-accent'].join(' ')}>
-              {hasMoved ? 'Give up' : 'New map'}
-            </button>
-          )}
-        </div>
-      </header>
+        )}
+      </AppHeader>
 
       {/* Config modal */}
       {phase === 'lobby' && (
@@ -557,7 +554,7 @@ export default function TSPGame() {
                 )}
                 {userRoute.length > 0 && (
                   <button onClick={handleUndo}
-                    className="border border-ink/20 text-ink/60 hover:text-ink hover:border-ink/40 px-3 py-1.5 rounded-lg text-sm transition-colors">
+                    className="border border-ink/20 text-ink/60 hover:text-ink hover:border-ink/40 px-2.5 py-1.5 rounded-lg text-sm transition-colors">
                     ↩
                   </button>
                 )}

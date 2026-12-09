@@ -24,9 +24,9 @@ export default {
         '2xl': '1.25rem',
       },
       boxShadow: {
-        sm: '0 1px 2px rgb(22 24 43 / 0.06)',
-        md: '0 4px 14px -2px rgb(22 24 43 / 0.08), 0 2px 4px -2px rgb(22 24 43 / 0.06)',
-        lg: '0 12px 32px -8px rgb(22 24 43 / 0.16), 0 4px 8px -4px rgb(22 24 43 / 0.06)',
+        sm: '0 1px 2px rgb(60 45 25 / 0.06)',
+        md: '0 4px 14px -2px rgb(60 45 25 / 0.08), 0 2px 4px -2px rgb(60 45 25 / 0.06)',
+        lg: '0 12px 32px -8px rgb(60 45 25 / 0.16), 0 4px 8px -4px rgb(60 45 25 / 0.06)',
       },
       keyframes: {
         dealIn: {

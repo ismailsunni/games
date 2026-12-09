@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { easyMove } from '../utils/tictactoeAI'
+import AppHeader from '../components/AppHeader'
 
 const BOARD_SIZE = 2
 const WIN_LENGTH = 2
@@ -40,7 +41,7 @@ function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY))
     if (s && Array.isArray(s.squares)) return s
-  } catch {}
+  } catch { /* corrupt save */ }
   return null
 }
 
@@ -49,7 +50,6 @@ export default function TicTacTwo() {
   const [computerFirst, setComputerFirst] = useState(saved?.computerFirst ?? false)
   const [squares,       setSquares]       = useState(saved?.squares       ?? Array(4).fill(null))
   const [gaveUp,        setGaveUp]        = useState(false)
-  const [thinking,      setThinking]      = useState(false)
   const pendingRef = useRef(false)
 
   const moveCount        = squares.filter(Boolean).length
@@ -60,6 +60,7 @@ export default function TicTacTwo() {
   const winner           = checkWinner(squares)
   const draw             = isDraw(squares)
   const gameOver         = winner || draw
+  const thinking = !gameOver && isComputerMove // the computer's move is pending
   const effectiveGameOver = gameOver || gaveUp
   const playerTurn       = !effectiveGameOver && !thinking && !isComputerMove
 
@@ -70,7 +71,6 @@ export default function TicTacTwo() {
   useEffect(() => {
     if (!gameOver && isComputerMove && !pendingRef.current) {
       pendingRef.current = true
-      setThinking(true)
       const timer = setTimeout(() => {
         let move = easyMove([...squares], BOARD_SIZE)
         if (move !== -1) {
@@ -79,11 +79,10 @@ export default function TicTacTwo() {
           setSquares(next)
         }
         pendingRef.current = false
-        setThinking(false)
       }, 100)
       return () => { clearTimeout(timer); pendingRef.current = false }
     }
-  }, [squares, gameOver]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [squares, gameOver, computerFirst]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleClick(i) {
     if (!playerTurn || squares[i]) return
@@ -94,28 +93,12 @@ export default function TicTacTwo() {
 
   function reset() {
     pendingRef.current = false
-    setThinking(false)
     setGaveUp(false)
     setSquares(Array(4).fill(null))
   }
 
   function handleComputerFirst(val) {
     setComputerFirst(val)
-    if (!val) return
-    if (pendingRef.current) return
-    pendingRef.current = true
-    setThinking(true)
-    const emptyBoard = Array(4).fill(null)
-    setTimeout(() => {
-      let move = easyMove([...emptyBoard], BOARD_SIZE)
-      if (move !== -1) {
-        const next = [...emptyBoard]
-        next[move] = 'X'
-        setSquares(next)
-      }
-      pendingRef.current = false
-      setThinking(false)
-    }, 100)
   }
 
   let status
@@ -128,13 +111,9 @@ export default function TicTacTwo() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <header className="app-header px-6 py-6">
-        <div className="max-w-xl mx-auto flex items-center gap-4">
-          <a href="/games/" className="back-link">← Games</a>
-          <h1 className="font-display text-2xl font-bold text-ink">Tic-Tac-Two</h1>
-          <span className="text-xs text-ink/40 border border-ink/20 rounded px-2 py-0.5">2×2</span>
-        </div>
-      </header>
+      <AppHeader title="✌️ Tic-Tac-Two">
+        <span className="text-xs text-ink/40 border border-ink/20 rounded px-2 py-0.5">2×2</span>
+      </AppHeader>
 
       <main className="max-w-xl mx-auto px-6 py-10 flex flex-col items-center gap-8">
         <p className="text-xs text-ink/40">Fixed 2×2 board · first to get 2 in a row wins</p>

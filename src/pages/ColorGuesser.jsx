@@ -1,4 +1,5 @@
 import { colors } from '../data/colors'
+import AppHeader from '../components/AppHeader'
 
 function loadRGBStats() {
   try {
@@ -12,11 +13,7 @@ export default function ColorGuesser() {
 
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
-      <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="/games/" className="back-link">← Games</a>
-        <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🎨 Color Guesser</h1>
-        <div className="w-12" />
-      </header>
+      <AppHeader title="🎨 Color Guesser" />
 
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 max-w-md mx-auto w-full gap-6">
         <p className="text-ink/60 text-sm text-center">

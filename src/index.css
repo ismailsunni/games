@@ -4,19 +4,19 @@
 
 @layer base {
   :root {
-    --ink: 22 24 43;
-    --paper: 246 245 241;
-    --canvas: 236 235 229;
-    --surface: 255 255 255;
-    --accent: 229 56 59;
+    --ink: 40 44 36;
+    --paper: 252 248 239;
+    --canvas: 245 237 221;
+    --surface: 255 254 250;
+    --accent: 226 84 44;
     color-scheme: light;
   }
   .dark {
-    --ink: 231 233 240;
-    --paper: 14 16 23;
-    --canvas: 22 25 34;
-    --surface: 29 33 46;
-    --accent: 255 92 95;
+    --ink: 242 236 222;
+    --paper: 25 27 22;
+    --canvas: 33 36 29;
+    --surface: 42 46 37;
+    --accent: 255 133 92;
     color-scheme: dark;
   }
   html {
@@ -48,6 +48,9 @@
 @layer components {
   .app-header {
     @apply sticky top-0 z-20 border-b border-ink/10 bg-canvas/80 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/70;
+  }
+  .home-link {
+    @apply inline-flex items-center gap-1.5 shrink-0 rounded-full border border-ink/10 bg-surface/70 px-3 py-1.5 font-display text-sm font-extrabold text-ink transition-colors hover:border-accent/40;
   }
   .back-link {
     @apply inline-flex items-center gap-1 shrink-0 rounded-full border border-ink/10 bg-surface/70 px-3 py-1.5 text-sm font-medium text-ink/70 transition-colors hover:border-accent/40 hover:text-accent;

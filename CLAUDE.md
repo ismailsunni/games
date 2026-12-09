@@ -50,11 +50,11 @@ Routes: `/` (GameList), `/tictactoe`, `/tictactoe3d`, `/ginrummy`
    ```jsx
    if (route === '/mygame') return <MyGame />
    ```
-3. Add an entry to `src/data/games.js` (`featured: true` puts it in the Featured row; `category` drives the filter chips; `tile` is the card gradient):
+3. Add an entry to `src/data/games.js` (`daily: true` puts it in the Daily puzzles row; `unavailable: "<reason>"` shows it greyed out with a request link; `category` drives the filter chips; `tile` is the card gradient):
    ```js
    { id: 'mygame', name: 'My Game', description: '...', emoji: '🎲', href: '/games/mygame', category: 'Puzzle', tile: 'from-sky-400 to-indigo-600' }
    ```
-4. Page shell: `<header className="app-header px-4 py-3 flex items-center gap-3">` with `<a href="/games/" className="back-link">← Games</a>` (both defined in `src/index.css`).
+4. Page shell: `<header className="app-header px-4 py-3 flex items-center gap-3">` with `<HomeLink />` (`src/components/HomeLink.jsx`) as the way home; `back-link` (in `src/index.css`) is for going back to a parent screen.
 
 ## AI (Tic-Tac-Toe)
 

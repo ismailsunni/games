@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { answers as answerText } from '../data/semantika.json'
+import AppHeader from '../components/AppHeader'
 
 const DIM = 128
 const TOP = 1000
@@ -247,10 +248,7 @@ export default function Semantika() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="/games/" className="back-link">← Games</a>
-        <h1 className="font-display text-lg sm:text-xl font-bold text-ink whitespace-nowrap">🧠 Semantika</h1>
-      </header>
+      <AppHeader title="🧠 Semantika" />
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm text-ink/60">Guess the secret Indonesian word. Each guess shows how close its <i>meaning</i> is — not its spelling.</p>

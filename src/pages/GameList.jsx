@@ -1,22 +1,24 @@
 import { useState } from 'react'
 import { useTheme } from '../hooks/useTheme'
-import { games } from '../data/games'
+import { games, requestUrl } from '../data/games'
 
 const categories = ['All', ...new Set(games.map((g) => g.category))]
 
 function GameCard({ game, large }) {
+  const off = !!game.unavailable
+  const Card = off ? 'div' : 'a'
   return (
-    <a
-      href={game.href}
-      className="group flex flex-row sm:flex-col bg-white border border-ink/10 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-ink/20 transition-all duration-200"
+    <Card
+      href={off ? undefined : game.href}
+      className={`group flex flex-row sm:flex-col bg-white border border-ink/10 rounded-2xl overflow-hidden shadow-sm transition-all duration-200 ${off ? '' : 'hover:shadow-lg hover:-translate-y-0.5 hover:border-ink/20'}`}
     >
-      <div className={`relative shrink-0 w-24 sm:w-auto bg-gradient-to-br ${game.tile} ${large ? 'sm:h-36' : 'sm:h-28'} flex items-center justify-center`}>
+      <div className={`relative shrink-0 w-24 sm:w-auto bg-gradient-to-br ${game.tile} ${large ? 'sm:h-36' : 'sm:h-28'} flex items-center justify-center ${off ? 'grayscale opacity-50' : ''}`}>
         <span className={`text-4xl ${large ? 'sm:text-6xl' : 'sm:text-5xl'} drop-shadow-md transition-transform duration-200 group-hover:scale-110`}>
           {game.emoji}
         </span>
-        {game.badge && (
+        {(game.badge || off) && (
           <span className="absolute top-2 left-2 sm:left-auto sm:top-3 sm:right-3 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-semibold text-ink shadow-sm">
-            {game.badge}
+            {off ? 'On request' : game.badge}
           </span>
         )}
       </div>
@@ -24,11 +26,17 @@ function GameCard({ game, large }) {
         <div className="text-[11px] font-semibold uppercase tracking-wider text-ink/40 mb-1">{game.category}</div>
         <h2 className="font-display text-lg sm:text-xl font-bold text-ink mb-1">{game.name}</h2>
         <p className="text-ink/60 text-sm leading-relaxed flex-1 line-clamp-2 sm:line-clamp-none">{game.description}</p>
-        <span className="hidden sm:inline-flex mt-4 items-center gap-1 text-accent font-semibold text-sm">
-          Play <span className="transition-transform group-hover:translate-x-1">→</span>
-        </span>
+        {off ? (
+          <p className="mt-2 text-xs text-ink/50">
+            💤 Paused for now · <a href={requestUrl(game)} className="font-semibold text-accent hover:underline">Request it →</a>
+          </p>
+        ) : (
+          <span className="hidden sm:inline-flex mt-4 items-center gap-1 text-accent font-semibold text-sm">
+            Play <span className="transition-transform group-hover:translate-x-1">→</span>
+          </span>
+        )}
       </div>
-    </a>
+    </Card>
   )
 }
 
@@ -44,14 +52,15 @@ export default function GameList() {
       (!q || `${g.name} ${g.description} ${g.category}`.toLowerCase().includes(q)),
   )
   const browsing = q || category !== 'All'
-  const featured = filtered.filter((g) => g.featured)
-  const others = filtered.filter((g) => !g.featured)
+  const daily = filtered.filter((g) => g.daily)
+  const others = filtered.filter((g) => !g.daily).sort((a, b) => !!a.unavailable - !!b.unavailable)
 
   return (
     <div className="min-h-screen bg-paper font-body">
       <header className="relative overflow-hidden border-b border-ink/10 bg-canvas">
-        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-accent/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 left-10 h-72 w-72 rounded-full bg-sky-400/15 blur-3xl" />
+        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 left-10 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute -top-20 left-1/3 h-56 w-56 rounded-full bg-amber-300/25 blur-3xl" />
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
           <button
             onClick={toggleTheme}
@@ -63,7 +72,7 @@ export default function GameList() {
           <h1 className="font-display text-5xl sm:text-6xl font-extrabold text-ink leading-none">
             🌍 Orb<span className="text-accent">IS</span>
           </h1>
-          <p className="mt-3 text-ink/60 text-lg">Play the world. {games.length} small games, no sign-up.</p>
+          <p className="mt-3 text-ink/60 text-lg">Play the world. {games.length} small games, <span className="whitespace-nowrap">no sign-up.</span></p>
 
           <div className="mt-6 flex flex-col sm:flex-row gap-3 sm:items-center">
             <input
@@ -97,11 +106,11 @@ export default function GameList() {
           <p className="text-center text-ink/50 py-16">No games match “{query}”.</p>
         )}
 
-        {!browsing && featured.length > 0 && (
+        {!browsing && daily.length > 0 && (
           <section>
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-accent mb-4">⭐ Featured</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-accent mb-4">📅 Daily puzzles · new every day</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-              {featured.map((g) => <GameCard key={g.id} game={g} large />)}
+              {daily.map((g) => <GameCard key={g.id} game={g} large />)}
             </div>
           </section>
         )}
@@ -109,7 +118,7 @@ export default function GameList() {
         {(browsing ? filtered : others).length > 0 && (
           <section>
             <h2 className="text-xs font-semibold uppercase tracking-widest text-ink/40 mb-4">
-              {browsing ? `${filtered.length} game${filtered.length === 1 ? '' : 's'}` : 'More games'}
+              {browsing ? `${filtered.length} game${filtered.length === 1 ? '' : 's'}` : 'All the rest'}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
               {(browsing ? filtered : others).map((g) => <GameCard key={g.id} game={g} />)}

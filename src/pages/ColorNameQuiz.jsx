@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { colors } from '../data/colors'
+import AppHeader from '../components/AppHeader'
 
 const TOTAL_ROUNDS = 5
 const ROUND_TIME = 30
@@ -59,7 +60,6 @@ export default function ColorNameQuiz({ reverse = false }) {
   // Timer
   useEffect(() => {
     if (phase !== 'playing') return
-    setTimeLeft(ROUND_TIME)
     const id = setInterval(() => {
       setTimeLeft((t) => {
         if (t <= 1) {
@@ -71,14 +71,7 @@ export default function ColorNameQuiz({ reverse = false }) {
       })
     }, 1000)
     return () => clearInterval(id)
-  }, [phase, currentRound]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  onTimerExpireRef.current = () => {
-    // Auto-confirm with no pick (score 0)
-    if (picked === null) {
-      handlePick(null)
-    }
-  }
+  }, [phase, currentRound])
 
   function handlePick(idx) {
     if (phase !== 'playing') return
@@ -104,7 +97,7 @@ export default function ColorNameQuiz({ reverse = false }) {
     } else {
       setCurrentRound(nextRound)
       setPicked(null)
-      setPhase('playing')
+      setTimeLeft(ROUND_TIME); setPhase('playing')
     }
   }
 
@@ -129,17 +122,22 @@ export default function ColorNameQuiz({ reverse = false }) {
   const totalScore = results.reduce((s, r) => s + r.score, 0)
 
   // ── Game Over ─────────────────────────────────────────────────────────────
+  useEffect(() => {
+    onTimerExpireRef.current = () => {
+      // Auto-confirm with no pick (score 0)
+      if (picked === null) {
+        handlePick(null)
+      }
+    }
+  })
+
   if (phase === 'gameover') {
     const rating = getRating(totalScore)
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href={reverse ? '/games/colorguesser/swatchquiz' : '/games/colorguesser/namequiz'} className="back-link">← Back</a>
-          <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">
-            {reverse ? '🎨 Swatch → Name' : '🏷️ Name → Swatch'}
-          </h1>
+        <AppHeader title={reverse ? '🎨 Swatch → Name' : '🏷️ Name → Swatch'} back={<a href={reverse ? '/games/colorguesser/swatchquiz' : '/games/colorguesser/namequiz'} className="back-link">← Back</a>}>
           <div className="text-sm text-ink/60 w-16 text-right">Final</div>
-        </header>
+        </AppHeader>
 
         <div className="flex-1 overflow-auto px-4 py-6 max-w-xl mx-auto w-full">
           <div className="text-center mb-6">
@@ -203,15 +201,11 @@ export default function ColorNameQuiz({ reverse = false }) {
 
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
-      <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href={reverse ? '/games/colorguesser/swatchquiz' : '/games/colorguesser/namequiz'} className="back-link">← Back</a>
-        <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">
-          {reverse ? '🎨 Swatch → Name' : '🏷️ Name → Swatch'}
-        </h1>
+      <AppHeader title={reverse ? '🎨 Swatch → Name' : '🏷️ Name → Swatch'} back={<a href={reverse ? '/games/colorguesser/swatchquiz' : '/games/colorguesser/namequiz'} className="back-link">← Back</a>}>
         <div className="text-sm text-ink/60 whitespace-nowrap">
           {currentRound + 1}/{TOTAL_ROUNDS}
         </div>
-      </header>
+      </AppHeader>
 
       {/* Progress dots */}
       <div className="flex justify-center gap-2 py-2 bg-canvas border-b border-ink/5">

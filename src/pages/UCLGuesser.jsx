@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import AppHeader from '../components/AppHeader'
 
 const MAX_GUESSES = 8
 const MIN_SEASONS = 3 // answers are drawn from clubs with at least this many seasons
@@ -260,31 +261,20 @@ export default function UCLGuesser() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <header className="app-header px-6 py-4">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <a href="/games/" className="back-link">← Games</a>
-          <div className="flex gap-1 bg-white border border-ink/10 rounded-lg p-1 text-sm">
-            {[['daily', '📅 Daily'], ['practice', '🎲 Practice']].map(([m, label]) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={`px-3 py-1 rounded-md font-medium ${mode === m ? 'bg-accent text-white' : 'text-ink/60 hover:text-ink'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
+      <AppHeader title="⚽ UCL Club Guesser" />
 
-      <main className="max-w-2xl mx-auto px-6 py-8 space-y-6">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-ink">⚽ UCL Club Guesser</h1>
-          <p className="mt-1 text-ink/60 text-sm">
+      <main className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-6">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm text-ink/60">
             Guess the mystery Champions League club (1992–93 to 2025–26, main tournament).
             ↑/↓ shows whether the answer's value is higher or lower.
             {db && ` ${db.names.length} clubs · ${db.matchCount.toLocaleString()} matches.`}
           </p>
+          <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
+            {['daily', 'practice'].map((m) => (
+              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
+            ))}
+          </div>
         </div>
         {!db ? <div className="text-ink/40">Loading matches…</div>
           : mode === 'daily' ? <Daily db={db} /> : <Practice db={db} />}

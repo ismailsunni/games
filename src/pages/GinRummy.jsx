@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
+import AppHeader from '../components/AppHeader'
 
 const LS_KEY = 'gin-rummy-save'
 const LS_STATS_KEY = 'gin-rummy-stats'
@@ -164,6 +165,8 @@ const MELD_COLORS = [
 ]
 
 // ── Card component ────────────────────────────────────────────
+let flyId = 0
+
 function Card({ card, faceDown, selected, meldColor, newCard, discarding, onClick, small }) {
   const sz = small ? { w: 44, h: 62, fs: 11 } : { w: 58, h: 82, fs: 14 }
   if (faceDown) return (
@@ -301,7 +304,7 @@ export default function GinRummy() {
     const fromEl = fromRef?.current
     const toEl   = toRef?.current
     if (!fromEl || !toEl) return
-    const id = Date.now() + Math.random()
+    const id = ++flyId
     const fly = () => {
       setFlyingCards(fc => [...fc, {
         id, card, faceDown,
@@ -341,8 +344,7 @@ export default function GinRummy() {
   }, [game, phase, message, roundResult, difficulty, targetScore, screen])
 
   const { playerHand, computerHand, stock, discard, scores } = game
-  const { melds: playerMelds, deadwood: playerDeadwood, deadwoodValue: playerDW } = bestMelds(playerHand)
-  const meldedIds = new Set(playerMelds.flat().map(c => c.id))
+  const { melds: playerMelds, deadwoodValue: playerDW } = bestMelds(playerHand)
   // Assign a distinct color to each meld group
   const cardMeldColor = {}
   playerMelds.forEach((meld, mi) => {
@@ -369,7 +371,7 @@ export default function GinRummy() {
     const toRect = getCardRect(drawn, newHand)
     const fromEl = (from === 'stock' ? stockRef : discardPileRef).current
     if (fromEl && toRect) {
-      const id = Date.now() + Math.random()
+      const id = ++flyId
       setFlyingCards(fc => [...fc, {
         id, card: drawn, faceDown: from === 'stock',
         fromRect: fromEl.getBoundingClientRect(),
@@ -399,7 +401,7 @@ export default function GinRummy() {
     const cardFromEl = cardEls.current[selected]
     const toEl = discardPileRef.current
     if (cardFromEl && toEl) {
-      const id = Date.now() + Math.random()
+      const id = ++flyId
       setFlyingCards(fc => [...fc, {
         id, card, faceDown: false,
         fromRect: cardFromEl.getBoundingClientRect(),
@@ -465,89 +467,6 @@ export default function GinRummy() {
     setMessage(msg)
   }
 
-  function doKnock() {
-    if (phase !== 'discard') return
-    let cardToDiscard
-    if (selected) {
-      cardToDiscard = playerHand.find(c => c.id === selected)
-    } else {
-      // Auto-pick optimal discard: card whose removal gives lowest deadwood
-      let bestDW = Infinity
-      for (const card of playerHand) {
-        const { deadwoodValue: dw } = bestMelds(playerHand.filter(c => c.id !== card.id))
-        if (dw < bestDW) { bestDW = dw; cardToDiscard = card }
-      }
-    }
-    if (!cardToDiscard) return
-    // Fly animation from card's position → discard pile
-    const cardFromEl = cardEls.current[cardToDiscard.id]
-    const toEl = discardPileRef.current
-    if (cardFromEl && toEl) {
-      const id = Date.now() + Math.random()
-      setFlyingCards(fc => [...fc, {
-        id, card: cardToDiscard, faceDown: false,
-        fromRect: cardFromEl.getBoundingClientRect(),
-        toRect: toEl.getBoundingClientRect(),
-      }])
-      setTimeout(() => setFlyingCards(fc => fc.filter(f => f.id !== id)), 400)
-    }
-    const finalHand = playerHand.filter(c => c.id !== cardToDiscard.id)
-    resolveKnock(finalHand, computerHand, scores, false)
-  }
-
-  const doComputerTurn = useCallback((pHand, dPile, sPile) => {
-    const discardTop = dPile.at(-1)
-    const drawFrom = computerDraw(computerHand, discardTop, difficulty)
-    let newStock = [...sPile], newDiscard = [...dPile], newCompHand = [...computerHand]
-
-    if (drawFrom === 'discard') {
-      newCompHand.push(newDiscard.pop())
-    } else {
-      if (!newStock.length) {
-        if ((game.reshuffleCount ?? 0) >= 1) { triggerShowdown(); return }
-        newStock = shuffle(newDiscard.slice(0, -1)); newDiscard = [newDiscard.at(-1)]
-        setGame(g => ({ ...g, reshuffleCount: (g.reshuffleCount ?? 0) + 1 }))
-      }
-      newCompHand.push(newStock.pop())
-    }
-
-    const discarded = computerDiscard(newCompHand, difficulty, newDiscard)
-    newCompHand = newCompHand.filter(c => c.id !== discarded.id)
-    newDiscard.push(discarded)
-    // Card counting: track comp's picks and discards
-    if (drawFrom === 'discard') setCompPickedIds(prev => new Set([...prev, discardTop.id]))
-    setDiscardHistory(prev => new Set([...prev, discarded.id]))
-    setCompPickedIds(prev => { const n = new Set(prev); n.delete(discarded.id); return n })
-
-    // Fly: draw pile → computer hand
-    triggerFly(
-      drawFrom === 'discard' ? discardTop : discarded, // face-down for stock
-      drawFrom === 'discard' ? discardPileRef : stockRef,
-      compHandRef,
-      drawFrom === 'stock'
-    )
-    // Fly: computer hand → discard pile (delayed so it follows the draw animation)
-    triggerFly(discarded, compHandRef, discardPileRef, false, 220)
-
-    const { deadwoodValue: compDW } = bestMelds(newCompHand)
-
-    setGame(g => ({ ...g, computerHand: newCompHand, stock: newStock, discard: newDiscard }))
-
-    const fromStr = drawFrom === 'discard'
-      ? `discard (${discardTop.rank}${discardTop.suit})`
-      : 'stock'
-    const compMsg = `Computer drew from ${fromStr}, discarded ${discarded.rank}${discarded.suit}.`
-
-    const knockThreshold = difficulty === "easy" ? 10 : difficulty === "medium" ? 7 : 4
-    if (compDW <= knockThreshold) {
-      setTimeout(() => resolveKnock(pHand, newCompHand, scores, false, true), 400)
-    } else {
-      setPhase('draw')
-      setMessage(compMsg + ' Your turn!')
-    }
-  }, [computerHand, scores, difficulty, triggerFly])
-
-  // Super gin: 0 deadwood + at least one run of ≥5 cards in the same suit
   function checkSuperGin(melds, dw) {
     if (dw !== 0) return false
     return melds.some(meld =>
@@ -625,6 +544,89 @@ export default function GinRummy() {
     setMessage(msg)
   }
 
+  function doKnock() {
+    if (phase !== 'discard') return
+    let cardToDiscard
+    if (selected) {
+      cardToDiscard = playerHand.find(c => c.id === selected)
+    } else {
+      // Auto-pick optimal discard: card whose removal gives lowest deadwood
+      let bestDW = Infinity
+      for (const card of playerHand) {
+        const { deadwoodValue: dw } = bestMelds(playerHand.filter(c => c.id !== card.id))
+        if (dw < bestDW) { bestDW = dw; cardToDiscard = card }
+      }
+    }
+    if (!cardToDiscard) return
+    // Fly animation from card's position → discard pile
+    const cardFromEl = cardEls.current[cardToDiscard.id]
+    const toEl = discardPileRef.current
+    if (cardFromEl && toEl) {
+      const id = ++flyId
+      setFlyingCards(fc => [...fc, {
+        id, card: cardToDiscard, faceDown: false,
+        fromRect: cardFromEl.getBoundingClientRect(),
+        toRect: toEl.getBoundingClientRect(),
+      }])
+      setTimeout(() => setFlyingCards(fc => fc.filter(f => f.id !== id)), 400)
+    }
+    const finalHand = playerHand.filter(c => c.id !== cardToDiscard.id)
+    resolveKnock(finalHand, computerHand, scores, false)
+  }
+
+  const doComputerTurn = useCallback((pHand, dPile, sPile) => {
+    const discardTop = dPile.at(-1)
+    const drawFrom = computerDraw(computerHand, discardTop, difficulty)
+    let newStock = [...sPile], newDiscard = [...dPile], newCompHand = [...computerHand]
+
+    if (drawFrom === 'discard') {
+      newCompHand.push(newDiscard.pop())
+    } else {
+      if (!newStock.length) {
+        if ((game.reshuffleCount ?? 0) >= 1) { triggerShowdown(); return }
+        newStock = shuffle(newDiscard.slice(0, -1)); newDiscard = [newDiscard.at(-1)]
+        setGame(g => ({ ...g, reshuffleCount: (g.reshuffleCount ?? 0) + 1 }))
+      }
+      newCompHand.push(newStock.pop())
+    }
+
+    const discarded = computerDiscard(newCompHand, difficulty, newDiscard)
+    newCompHand = newCompHand.filter(c => c.id !== discarded.id)
+    newDiscard.push(discarded)
+    // Card counting: track comp's picks and discards
+    if (drawFrom === 'discard') setCompPickedIds(prev => new Set([...prev, discardTop.id]))
+    setDiscardHistory(prev => new Set([...prev, discarded.id]))
+    setCompPickedIds(prev => { const n = new Set(prev); n.delete(discarded.id); return n })
+
+    // Fly: draw pile → computer hand
+    triggerFly(
+      drawFrom === 'discard' ? discardTop : discarded, // face-down for stock
+      drawFrom === 'discard' ? discardPileRef : stockRef,
+      compHandRef,
+      drawFrom === 'stock'
+    )
+    // Fly: computer hand → discard pile (delayed so it follows the draw animation)
+    triggerFly(discarded, compHandRef, discardPileRef, false, 220)
+
+    const { deadwoodValue: compDW } = bestMelds(newCompHand)
+
+    setGame(g => ({ ...g, computerHand: newCompHand, stock: newStock, discard: newDiscard }))
+
+    const fromStr = drawFrom === 'discard'
+      ? `discard (${discardTop.rank}${discardTop.suit})`
+      : 'stock'
+    const compMsg = `Computer drew from ${fromStr}, discarded ${discarded.rank}${discarded.suit}.`
+
+    const knockThreshold = difficulty === "easy" ? 10 : difficulty === "medium" ? 7 : 4
+    if (compDW <= knockThreshold) {
+      setTimeout(() => resolveKnock(pHand, newCompHand, scores, false, true), 400)
+    } else {
+      setPhase('draw')
+      setMessage(compMsg + ' Your turn!')
+    }
+  }, [computerHand, scores, difficulty, triggerFly])
+
+  // Super gin: 0 deadwood + at least one run of ≥5 cards in the same suit
   function nextRound() {
     if (game.scores.player >= targetScore || game.scores.computer >= targetScore) {
       const playerWonGame = game.scores.player >= targetScore
@@ -684,20 +686,14 @@ export default function GinRummy() {
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
       {/* Header */}
-      <header className="app-header px-4 py-3 shrink-0">
-        <div className="max-w-2xl mx-auto flex items-center gap-3">
-          <a href="/games/" className="back-link">← Games</a>
-          <h1 className="font-display text-base font-bold text-ink flex-1 text-center">
-            🃏 Gin Rummy{screen === 'playing' && <span className="text-ink/40 font-normal text-sm"> · {difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}</span>}
-          </h1>
-          <button onClick={() => { clearSave(); setScreen('home') }} className="text-ink/40 hover:text-accent text-sm shrink-0" title="Menu">≡ Menu</button>
-          <div className="text-sm font-medium text-ink/70 shrink-0">
-            <span className="text-accent font-bold">{scores.player}</span>
-            {' · '}
-            <span className="font-bold">{scores.computer}</span>
-          </div>
+      <AppHeader title={<>🃏 Gin Rummy{screen === 'playing' && <span className="text-ink/40 font-normal text-sm"> · {difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}</span>}</>}>
+        <button onClick={() => { clearSave(); setScreen('home') }} className="text-ink/40 hover:text-accent text-sm shrink-0" title="Menu">≡ Menu</button>
+        <div className="text-sm font-medium text-ink/70 shrink-0">
+          <span className="text-accent font-bold">{scores.player}</span>
+          {' · '}
+          <span className="font-bold">{scores.computer}</span>
         </div>
-      </header>
+      </AppHeader>
 
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-6 flex flex-col gap-5">
         {/* Computer hand */}
@@ -991,9 +987,7 @@ export default function GinRummy() {
       {/* Home screen */}
       {screen === 'home' && (
         <div className="fixed inset-0 bg-canvas z-40 flex flex-col">
-          <header className="border-b border-ink/10 px-4 py-3 flex items-center">
-            <a href="/games/" className="back-link">← Games</a>
-          </header>
+          <AppHeader title="🃏 Gin Rummy" />
           <div className="flex-1 flex flex-col items-center justify-center p-8">
           <div className="text-5xl mb-4">🃏</div>
           <h2 className="text-3xl font-bold text-ink mb-1">Gin Rummy</h2>

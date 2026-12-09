@@ -16,6 +16,7 @@ import { createEmpty, extend, isEmpty } from 'ol/extent'
 import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
 import places from '../data/wilayah.json'
 import Countdown from '../components/Countdown'
+import AppHeader from '../components/AppHeader'
 
 const ROUNDS = 5
 const TIME = 30
@@ -313,10 +314,7 @@ export default function TapNusantara() {
   const [mode, setMode] = useState('daily')
   return (
     <div className="min-h-screen bg-paper font-body">
-      <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="/games/" className="back-link">← Games</a>
-        <h1 className="font-display text-lg sm:text-xl font-bold text-ink whitespace-nowrap">📍 TapNusantara</h1>
-      </header>
+      <AppHeader title="📍 TapNusantara" />
       <main className="max-w-5xl mx-auto px-4 pt-4">
         <div className="flex items-start justify-end sm:justify-between gap-3 mb-3">
           <p className="hidden sm:block text-sm text-ink/60">Tap where each kabupaten/kota is on the map. {TIME}s per round, up to 100 points, the closer the better.</p>

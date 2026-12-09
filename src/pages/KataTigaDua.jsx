@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import AppHeader from '../components/AppHeader'
 
 const BOARDS = 32
 const MAX = 37
@@ -296,10 +297,7 @@ export default function KataTigaDua() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href="/games/" className="back-link">← Games</a>
-        <h1 className="font-display text-lg sm:text-xl font-bold text-ink whitespace-nowrap">🇮🇩 KataTigaDua</h1>
-      </header>
+      <AppHeader title="🇮🇩 KataTigaDua" />
       <main className="max-w-5xl mx-auto px-4 pt-4">
         <div className="flex items-start justify-between gap-3 mb-3">
           <p className="text-sm text-ink/60">Solve 32 Indonesian words at once in {MAX} guesses. Every guess goes to every board. Tap a board (or use arrow keys) to see its colors on the keyboard.</p>

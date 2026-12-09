@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { easyMove, mediumMove, hardMove } from '../utils/tictactoeAI'
+import AppHeader from '../components/AppHeader'
 
 const LS_KEY = 'tictactoe_state'
 
@@ -41,7 +42,7 @@ function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY))
     if (s && Array.isArray(s.squares)) return s
-  } catch {}
+  } catch { /* corrupt save */ }
   return null
 }
 
@@ -54,7 +55,6 @@ export default function TicTacToe() {
   const [difficulty,   setDifficulty]   = useState(saved?.difficulty   ?? 'Hard')
   const [computerFirst,setComputerFirst]= useState(saved?.computerFirst ?? false)
   const [squares,      setSquares]      = useState(saved?.squares      ?? Array(9).fill(null))
-  const [thinking,     setThinking]     = useState(false)
   const pendingRef = useRef(false)
 
   // computerFirst: computer plays as X (odd-count = player's turn); player plays as O
@@ -71,6 +71,7 @@ export default function TicTacToe() {
   const winner    = checkWinner(squares, winLines)
   const draw      = isDraw(squares, winLines)
   const gameOver  = winner || draw
+  const thinking = !gameOver && isComputerMove // the computer's move is pending
   const playerTurn = !gameOver && !thinking && !isComputerMove
 
   // Persist to localStorage whenever relevant state changes
@@ -82,7 +83,6 @@ export default function TicTacToe() {
   useEffect(() => {
     if (!gameOver && isComputerMove && !pendingRef.current) {
       pendingRef.current = true
-      setThinking(true)
       const timer = setTimeout(() => {
         let move = -1
         if (difficulty === 'Easy') move = easyMove([...squares], boardSize)
@@ -94,11 +94,10 @@ export default function TicTacToe() {
           setSquares(next)
         }
         pendingRef.current = false
-        setThinking(false)
       }, 100)
       return () => { clearTimeout(timer); pendingRef.current = false }
     }
-  }, [squares, gameOver]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [squares, gameOver, computerFirst]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleClick(i) {
     if (!playerTurn || squares[i]) return
@@ -110,7 +109,6 @@ export default function TicTacToe() {
   function reset(opts = {}) {
     const size = opts.boardSize ?? boardSize
     pendingRef.current = false
-    setThinking(false)
     setSquares(Array(size * size).fill(null))
   }
 
@@ -134,26 +132,6 @@ export default function TicTacToe() {
 
   function handleComputerFirst(val) {
     setComputerFirst(val)
-    if (!val) return
-    // Directly trigger AI move on the empty board — can't rely on effect
-    // since only computerFirst changes (squares doesn't)
-    if (pendingRef.current) return
-    pendingRef.current = true
-    setThinking(true)
-    const emptyBoard = Array(boardSize * boardSize).fill(null)
-    setTimeout(() => {
-      let move = -1
-      if (difficulty === 'Easy') move = easyMove([...emptyBoard], boardSize)
-      else if (difficulty === 'Medium') move = mediumMove([...emptyBoard], boardSize, winLength)
-      else move = hardMove([...emptyBoard], boardSize, winLength)
-      if (move !== -1) {
-        const next = [...emptyBoard]
-        next[move] = 'X' // computer plays X when going first
-        setSquares(next)
-      }
-      pendingRef.current = false
-      setThinking(false)
-    }, 100)
   }
 
   function handleGiveUp() {
@@ -185,32 +163,27 @@ export default function TicTacToe() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <header className="app-header px-6 py-6">
-        <div className="max-w-xl mx-auto flex items-center gap-4">
-          <a href="/games/" className="back-link">← Games</a>
-          <h1 className="font-display text-2xl font-bold text-ink">Tic-Tac-Toe</h1>
-        </div>
-      </header>
+      <AppHeader title="⭕ Tic-Tac-Toe" />
 
       <main className="max-w-xl mx-auto px-6 py-10 flex flex-col items-center gap-8">
         {/* Settings */}
         <div className="w-full bg-canvas rounded-xl p-4 border border-ink/10 flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <span className="text-sm text-ink/70 w-24 shrink-0">Board size:</span>
+            <span className="text-sm text-ink/70 w-20 shrink-0">Board size</span>
             <input type="range" min={3} max={10} value={boardSize} onChange={handleBoardSizeChange} className="flex-1 accent-accent" />
-            <span className="text-sm font-medium text-ink w-16 text-right">{boardSize}×{boardSize}</span>
+            <span className="text-sm font-medium text-ink w-20 text-right whitespace-nowrap">{boardSize}×{boardSize}</span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-sm text-ink/70 w-24 shrink-0">Win length:</span>
+            <span className="text-sm text-ink/70 w-20 shrink-0">Win length</span>
             <input type="range" min={2} max={boardSize} value={winLength} onChange={handleWinLengthChange} className="flex-1 accent-accent" />
-            <span className="text-sm font-medium text-ink w-16 text-right">{winLength} in a row</span>
+            <span className="text-sm font-medium text-ink w-20 text-right whitespace-nowrap">{winLength} in a row</span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-sm text-ink/70 w-24 shrink-0">Difficulty:</span>
-            <div className="flex rounded-lg border border-ink/20 overflow-hidden">
+            <span className="text-sm text-ink/70 w-20 shrink-0">Difficulty</span>
+            <div className="flex flex-1 rounded-lg border border-ink/20 overflow-hidden">
               {DIFFICULTIES.map(d => (
                 <button key={d} onClick={() => handleDifficultyChange(d)}
-                  className={['px-4 py-1.5 text-sm font-medium transition-colors',
+                  className={['flex-1 px-2 py-1.5 text-sm font-medium transition-colors',
                     difficulty === d ? 'bg-ink text-paper' : 'bg-paper text-ink/60 hover:bg-canvas'].join(' ')}>
                   {d}
                 </button>

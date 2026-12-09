@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import AppHeader from '../components/AppHeader'
 
 function idx(l, r, c) { return l * 9 + r * 3 + c }
 
@@ -492,10 +493,8 @@ export default function TicTacToe3D() {
   const [phase, setPhase]       = useState('lobby')
   const [config, setConfig]     = useState(DEFAULT_CONFIG)
   const [squares, setSquares]   = useState(Array(27).fill(null))
-  const [thinking, setThinking] = useState(false)
   const [showStats, setShowStats] = useState(false)
   const [stats, setStats]       = useState(() => loadStats())
-  const [savedGame, setSavedGame] = useState(() => loadGameState())
   const pendingRef = useRef(false)
 
   const { difficulty, linesToWin, computerFirst, viewMode } = config
@@ -508,8 +507,9 @@ export default function TicTacToe3D() {
   const gameOver = winner || draw
 
   const moveCount      = squares.filter(Boolean).length
-  const isComputerTurn = !gameOver && !thinking && (moveCount % 2 === (computerFirst ? 0 : 1))
-  const playerTurn     = !gameOver && !thinking && !isComputerTurn
+  const isComputerTurn = !gameOver && (moveCount % 2 === (computerFirst ? 0 : 1))
+  const thinking       = phase === 'playing' && isComputerTurn
+  const playerTurn     = !gameOver && !isComputerTurn
 
   const { xCells, oCells } = getCompletedLineCells(squares)
 
@@ -518,30 +518,28 @@ export default function TicTacToe3D() {
     if (phase === 'playing' && !gameOver) {
       const state = { squares, config }
       saveGameState(state)
-      setSavedGame(state)
     }
   }, [squares, phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Clear saved game on game over and update stats
-  useEffect(() => {
-    if (phase === 'playing' && gameOver) {
-      clearGameState()
-      setSavedGame(null)
-      const newStats = loadStats()
-      if (winner === playerMark) newStats.wins++
-      else if (winner === cpuMark) newStats.losses++
-      else newStats.draws++
-      saveStats(newStats)
-      setStats(newStats)
-    }
-  }, [gameOver]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Place a move; on game over, clear the save and record the result.
+  function play(next) {
+    setSquares(next)
+    const w = checkWinner(next, linesToWin)?.winner
+    if (!w && !next.every(Boolean)) return
+    clearGameState()
+    const newStats = loadStats()
+    if (w === playerMark) newStats.wins++
+    else if (w === cpuMark) newStats.losses++
+    else newStats.draws++
+    saveStats(newStats)
+    setStats(newStats)
+  }
 
   // AI move
   useEffect(() => {
     if (phase !== 'playing') return
     if (isComputerTurn && !pendingRef.current) {
       pendingRef.current = true
-      setThinking(true)
       const timer = setTimeout(() => {
         let move = -1
         const copy = [...squares]
@@ -550,10 +548,9 @@ export default function TicTacToe3D() {
         else                              move = hardMove(copy, linesToWin, cpuMark, playerMark)
         if (move !== -1) {
           const next = [...squares]; next[move] = cpuMark
-          setSquares(next)
+          play(next)
         }
         pendingRef.current = false
-        setThinking(false)
       }, 150)
       return () => { clearTimeout(timer); pendingRef.current = false }
     }
@@ -562,30 +559,27 @@ export default function TicTacToe3D() {
   function handleClick(i) {
     if (!playerTurn || squares[i]) return
     const next = [...squares]; next[i] = playerMark
-    setSquares(next)
+    play(next)
   }
 
   function startFresh() {
     pendingRef.current = false
     setSquares(Array(27).fill(null))
-    setThinking(false)
     setPhase('playing')
   }
 
   function continueSaved() {
-    const s = savedGame
+    const s = loadGameState()
     if (!s) return
     pendingRef.current = false
     setConfig(s.config)
     setSquares(s.squares)
-    setThinking(false)
     setPhase('playing')
   }
 
   function handlePlayAgain() {
     pendingRef.current = false
     setSquares(Array(27).fill(null))
-    setThinking(false)
     setPhase('playing')
   }
 
@@ -599,9 +593,7 @@ export default function TicTacToe3D() {
       setStats(newStats)
     }
     clearGameState()
-    setSavedGame(null)
     pendingRef.current = false
-    setThinking(false)
     setPhase('lobby')
   }
 
@@ -620,29 +612,25 @@ export default function TicTacToe3D() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <header className="app-header px-4 py-3">
-        <div className="max-w-4xl mx-auto flex items-center gap-2">
-          <a href="/games/" className="back-link">← Games</a>
-          <h1 className="font-display text-lg font-bold text-ink flex-1 truncate">Tic-Tac-3D</h1>
-          <button onClick={() => setShowStats(true)}
-            className="text-sm text-ink/50 hover:text-accent transition-colors font-medium border border-ink/20 px-3 py-1.5 rounded-lg hover:border-accent shrink-0">
-            📊 Stats
+      <AppHeader title="🧊 Tic-Tac-3D">
+        <button onClick={() => setShowStats(true)} aria-label="Stats"
+          className="text-sm text-ink/50 hover:text-accent transition-colors font-medium border border-ink/20 px-2.5 py-1.5 rounded-lg hover:border-accent shrink-0">
+          📊 <span className="hidden sm:inline">Stats</span>
+        </button>
+        {phase === 'playing' && !gameOver && (
+          <button onClick={handleSettings}
+            className="text-sm text-ink/50 hover:text-red-400 transition-colors font-medium border border-ink/20 px-2.5 py-1.5 rounded-lg hover:border-red-300 shrink-0">
+            {moveCount === 0 ? 'New Game' : 'Give Up'}
           </button>
-          {phase === 'playing' && !gameOver && (
-            <button onClick={handleSettings}
-              className="text-sm text-ink/50 hover:text-red-400 transition-colors font-medium border border-ink/20 px-3 py-1.5 rounded-lg hover:border-red-300 shrink-0">
-              {moveCount === 0 ? 'New Game' : 'Give Up'}
-            </button>
-          )}
-        </div>
-      </header>
+        )}
+      </AppHeader>
 
       {/* Modals */}
       {phase === 'lobby' && (
         <ConfigModal
           config={config} onChange={setConfig}
           onPlay={startFresh}
-          hasSavedGame={!!savedGame}
+          hasSavedGame={!!loadGameState()}
           onContinue={continueSaved}
         />
       )}

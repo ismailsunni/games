@@ -18,6 +18,7 @@ import Cluster from 'ol/source/Cluster'
 import { defaults as defaultInteractions } from 'ol/interaction'
 import Overlay from 'ol/Overlay'
 import cities from '../data/cities'
+import AppHeader from '../components/AppHeader'
 
 const TOTAL_ROUNDS = 5
 const ROUND_TIME = 30
@@ -324,7 +325,6 @@ export default function MapGuesser() {
       }))
       cityPinSource.current.addFeature(pf)
     }
-    setGuessCoord(null)
     if (guessVectorSource.current) guessVectorSource.current.clear()
     if (guessMapInstance.current) {
       const gView = guessMapInstance.current.getView()
@@ -478,7 +478,6 @@ export default function MapGuesser() {
     })
     explorerCityVecSource.current.clear()
     explorerCityVecSource.current.addFeatures(features)
-    setPopup(null)
   }, [explorerFilter])
 
   // Ref so timer callbacks always see latest phase/guessCoord without stale closures
@@ -487,7 +486,6 @@ export default function MapGuesser() {
   // Timer: reset on new round, tick through question + guessing, call onTimerExpireRef at 0
   useEffect(() => {
     if (phase !== 'question' && phase !== 'guessing') return
-    if (phase === 'question') setTimeLeft(ROUND_TIME)
     const id = setInterval(() => {
       setTimeLeft((t) => {
         if (t <= 1) {
@@ -502,26 +500,6 @@ export default function MapGuesser() {
   }, [phase, currentRound])
 
   // Always keep expire ref up to date with current phase & guessCoord
-  onTimerExpireRef.current = () => {
-    if (phase === 'question') {
-      setPhase('guessing')
-    } else if (phase === 'guessing') {
-      // No guess placed → skip round with 0 pts
-      if (!guessCoord) {
-        setResults((prev) => [
-          ...prev,
-          { city: roundCities[currentRound].name, country: roundCities[currentRound].country, distKm: 0, score: 0,
-            guessLat: null, guessLng: null, actualLat: roundCities[currentRound].lat, actualLng: roundCities[currentRound].lng },
-        ])
-        const nextRound = currentRound + 1
-        if (nextRound >= TOTAL_ROUNDS) setPhase('gameover')
-        else { setCurrentRound(nextRound); setPhase('question') }
-      } else {
-        // Guess placed → auto-confirm
-        document.getElementById('mg-confirm-btn')?.click()
-      }
-    }
-  }
 
   function handleStartGame() {
     clearGameState()
@@ -530,9 +508,9 @@ export default function MapGuesser() {
     const pool = filterCities(filter)
     const selected = pickCities(TOTAL_ROUNDS, pool)
     setRoundCities(selected)
-    setCurrentRound(0)
+    setCurrentRound(0); setGuessCoord(null)
     setResults([])
-    setPhase('question')
+    setTimeLeft(ROUND_TIME); setPhase('question')
   }
 
   function handleContinueGame() {
@@ -545,14 +523,14 @@ export default function MapGuesser() {
     if (round >= TOTAL_ROUNDS) {
       setRoundCities(savedState.roundCities)
       setResults(savedState.results)
-      setCurrentRound(TOTAL_ROUNDS - 1)
+      setCurrentRound(TOTAL_ROUNDS - 1); setGuessCoord(null)
       setPhase('gameover')
       return
     }
     setRoundCities(savedState.roundCities)
     setResults(savedState.results)
-    setCurrentRound(round)
-    setPhase('question')
+    setCurrentRound(round); setGuessCoord(null)
+    setTimeLeft(ROUND_TIME); setPhase('question')
   }
 
   function handleMakeGuess() {
@@ -623,8 +601,8 @@ export default function MapGuesser() {
       setSavedState(null)
       setPhase('gameover')
     } else {
-      setCurrentRound(nextRound)
-      setPhase('question')
+      setCurrentRound(nextRound); setGuessCoord(null)
+      setTimeLeft(ROUND_TIME); setPhase('question')
     }
   }
 
@@ -808,14 +786,33 @@ export default function MapGuesser() {
   const isHome = phase === 'home'
 
   // ── Home screen ───────────────────────────────────────────────────────────
+  useEffect(() => {
+    onTimerExpireRef.current = () => {
+      if (phase === 'question') {
+        setPhase('guessing')
+      } else if (phase === 'guessing') {
+        // No guess placed → skip round with 0 pts
+        if (!guessCoord) {
+          setResults((prev) => [
+            ...prev,
+            { city: roundCities[currentRound].name, country: roundCities[currentRound].country, distKm: 0, score: 0,
+              guessLat: null, guessLng: null, actualLat: roundCities[currentRound].lat, actualLng: roundCities[currentRound].lng },
+          ])
+          const nextRound = currentRound + 1
+          if (nextRound >= TOTAL_ROUNDS) setPhase('gameover')
+          else { setCurrentRound(nextRound); setGuessCoord(null); setTimeLeft(ROUND_TIME); setPhase('question') }
+        } else {
+          // Guess placed → auto-confirm
+          document.getElementById('mg-confirm-btn')?.click()
+        }
+      }
+    }
+  })
+
   if (isHome) {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href="/games/" className="back-link">← Games</a>
-          <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🌍 Map Guesser</h1>
-          <div className="w-20" />
-        </header>
+        <AppHeader title="🌍 Map Guesser" />
         <div className="flex-1 flex flex-col items-center justify-center px-6 gap-8">
           <div className="text-center">
             <div className="text-6xl mb-3">🌍</div>
@@ -828,7 +825,7 @@ export default function MapGuesser() {
               ▶ New Game
             </button>
             {savedState && (
-              <button onClick={() => { mapsInitialized.current = false; const round = savedState.phase === 'result' ? savedState.currentRound + 1 : savedState.currentRound; if (round >= TOTAL_ROUNDS) { setFilter(savedState.filter); setRoundCities(savedState.roundCities); setResults(savedState.results); setCurrentRound(TOTAL_ROUNDS - 1); setPhase('gameover'); } else { setFilter(savedState.filter); setRoundCities(savedState.roundCities); setResults(savedState.results); setCurrentRound(round); setPhase('question'); } }}
+              <button onClick={() => { mapsInitialized.current = false; const round = savedState.phase === 'result' ? savedState.currentRound + 1 : savedState.currentRound; if (round >= TOTAL_ROUNDS) { setFilter(savedState.filter); setRoundCities(savedState.roundCities); setResults(savedState.results); setCurrentRound(TOTAL_ROUNDS - 1); setGuessCoord(null); setPhase('gameover'); } else { setFilter(savedState.filter); setRoundCities(savedState.roundCities); setResults(savedState.results); setCurrentRound(round); setGuessCoord(null); setTimeLeft(ROUND_TIME); setPhase('question'); } }}
                 className="w-full bg-green-600 text-white font-bold py-3 rounded-xl hover:opacity-90">
                 ▶ Continue
                 <span className="text-xs font-normal opacity-80 ml-2">(Round {savedState.currentRound + 1})</span>
@@ -912,11 +909,7 @@ export default function MapGuesser() {
 
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <header className="app-header px-4 py-3 flex items-center gap-3">
-          <button onClick={() => setPhase('home')} className="back-link">← Home</button>
-          <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🗺️ Map Guesser</h1>
-          <div className="w-12" />
-        </header>
+        <AppHeader title="🗺️ Map Guesser" back={<button onClick={() => setPhase('home')} className="back-link">← Back</button>} />
 
         <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 max-w-md mx-auto w-full gap-8">
           <div className="text-center">
@@ -997,16 +990,10 @@ export default function MapGuesser() {
     ]
     return (
       <div className="fixed inset-0 flex flex-col bg-paper font-body overflow-hidden">
-        <header className="flex-none border-b border-ink/10 bg-canvas px-4 py-2 flex items-center gap-3 z-10">
-          <button
-            onClick={() => { setPhase('lobby'); setPopup(null); if (explorerOverlayRef.current) explorerOverlayRef.current.setPosition(undefined) }}
-            className="text-accent hover:underline text-sm font-medium"
-          >
-            ← Back
-          </button>
-          <h1 className="font-display text-lg font-bold text-ink flex-1 text-center">🌍 Cities Explorer</h1>
-          <div className="w-12" />
-        </header>
+        <AppHeader
+          title="🌍 Cities Explorer"
+          back={<button onClick={() => { setPhase('lobby'); setPopup(null); if (explorerOverlayRef.current) explorerOverlayRef.current.setPosition(undefined) }} className="back-link">← Back</button>}
+        />
 
         <div className="flex-1 relative overflow-hidden">
           <div ref={explorerMapRef} className="w-full h-full" />
@@ -1016,7 +1003,7 @@ export default function MapGuesser() {
             {explorerTabs.map((tab) => (
               <button
                 key={tab.value}
-                onClick={() => setExplorerFilter(tab.value)}
+                onClick={() => { setExplorerFilter(tab.value); setPopup(null) }}
                 className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
                   explorerFilter === tab.value
                     ? 'bg-accent text-white'
@@ -1049,11 +1036,9 @@ export default function MapGuesser() {
   if (isGameover) {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href="/games/" className="back-link">← Games</a>
-          <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🗺️ Map Guesser</h1>
+        <AppHeader title="🗺️ Map Guesser">
           <div className="text-sm text-ink/60 w-20 text-right">Final</div>
-        </header>
+        </AppHeader>
 
         <div className="flex-1 overflow-auto px-4 py-6 max-w-2xl mx-auto w-full">
           <div className="text-center mb-6">
@@ -1145,13 +1130,11 @@ export default function MapGuesser() {
   return (
     <div className="fixed inset-0 flex flex-col bg-paper font-body overflow-hidden">
       {/* Header */}
-      <header className="flex-none border-b border-ink/10 bg-canvas px-4 py-2 flex items-center gap-3 z-10">
-        <a href="/games/" className="back-link whitespace-nowrap">← Games</a>
-        <h1 className="font-display text-lg font-bold text-ink flex-1 text-center">🗺️ Map Guesser</h1>
-        <div className="text-sm text-ink/60 whitespace-nowrap w-28 text-right">
-          Round {currentRound + 1}/5 · {totalScore.toLocaleString()} pts
+      <AppHeader title="🗺️ Map Guesser">
+        <div className="text-sm text-ink/60 whitespace-nowrap">
+          {currentRound + 1}/{TOTAL_ROUNDS} · <b className="text-ink">{totalScore.toLocaleString()}</b> pts
         </div>
-      </header>
+      </AppHeader>
 
       {/* Progress dots */}
       <div className="flex-none flex justify-center gap-2 py-2 bg-canvas border-b border-ink/5">

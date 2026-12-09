@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import AppHeader from '../components/AppHeader'
 
 // ── Level config ─────────────────────────────────────────────────────────────
 const LEVELS = [
@@ -59,7 +60,6 @@ function generateQuestion(cfg) {
           }
         }
         const ev = `${a}${toEval(op1)}${b}${toEval(op2)}${c}`
-        // eslint-disable-next-line no-new-func
         const res = Function(`'use strict';return(${ev})`)()
         if (!Number.isInteger(res) || res < 1 || res > 9999) continue
         expr = `${a} ${op1} ${b} ${op2} ${c}`
@@ -192,7 +192,6 @@ export default function ArithmeticRush() {
   // Timer
   useEffect(() => {
     if (phase !== 'playing') return
-    setTimeLeft(levelCfg.timer)
     const id = setInterval(() => {
       setTimeLeft(t => {
         if (t <= 1) { clearInterval(id); onExpireRef.current?.(); return 0 }
@@ -200,9 +199,7 @@ export default function ArithmeticRush() {
       })
     }, 1000)
     return () => clearInterval(id)
-  }, [phase, current]) // eslint-disable-line
-
-  onExpireRef.current = () => { if (picked === null) handlePick(null) }
+  }, [phase, current])
 
   function openLevel(lv) { setPendingLevel(lv); setPhase('modeSelect') }
 
@@ -217,7 +214,7 @@ export default function ArithmeticRush() {
     } else {
       setCurrent(generateQuestion(cfg))
     }
-    setPhase('playing')
+    setTimeLeft(cfg.timer); setPhase('playing')
   }
 
   function handlePick(optIdx) {
@@ -258,10 +255,10 @@ export default function ArithmeticRush() {
         saveStats(st)
         setPhase('gameover')
       } else {
-        setCIdx(next); setCurrent(questions[next]); setPicked(null); setPhase('playing')
+        setCIdx(next); setCurrent(questions[next]); setPicked(null); setTimeLeft(levelCfg.timer); setPhase('playing')
       }
     } else {
-      setCurrent(generateQuestion(levelCfg)); setPicked(null); setPhase('playing')
+      setCurrent(generateQuestion(levelCfg)); setPicked(null); setTimeLeft(levelCfg.timer); setPhase('playing')
     }
   }
 
@@ -285,21 +282,19 @@ export default function ArithmeticRush() {
       ? [`🔢 Arithmetic Rush — Level ${level}: ${lvl.label}`, `Score: ${score.toLocaleString()} pts`, `${results.filter(r => r.isCorrect).length}/${TOTAL_ROUNDS} correct`, GAME_URL]
       : [`🔢 Arithmetic Rush — Level ${level}: ${lvl.label} (Infinite)`, `Streak: ${streak} ${'🔥'.repeat(Math.min(streak, 10)) || '💀'}`, GAME_URL]
     const text = lines.join('\n')
-    if (navigator.share) { try { await navigator.share({ text }); return } catch {} }
+    if (navigator.share) { try { await navigator.share({ text }); return } catch { /* share cancelled */ } }
     navigator.clipboard.writeText(text).catch(() => {})
     setShareStatus('copied'); setTimeout(() => setShareStatus(null), 3000)
   }
 
   // ── Render: Home ─────────────────────────────────────────────────────────
+  useEffect(() => { onExpireRef.current = () => { if (picked === null) handlePick(null) } })
+
   if (phase === 'home') {
     const st = loadStats()
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href="/games/" className="back-link">← Games</a>
-          <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🔢 Arithmetic Rush</h1>
-          <div className="w-12" />
-        </header>
+        <AppHeader title="🔢 Arithmetic Rush" />
         <div className="flex-1 overflow-auto px-4 py-6 max-w-lg mx-auto w-full">
           <p className="text-ink/50 text-sm text-center mb-6">Pick a level — complete 5 questions with ≥3 correct to unlock the next</p>
           <div className="flex flex-col gap-3">
@@ -344,11 +339,7 @@ export default function ArithmeticRush() {
     const lv = LEVELS[pendingLevel - 1]
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <header className="app-header px-4 py-3 flex items-center gap-3">
-          <button onClick={() => setPhase('home')} className="back-link">← Back</button>
-          <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">Level {pendingLevel}: {lv.label}</h1>
-          <div className="w-12" />
-        </header>
+        <AppHeader title={<>Level {pendingLevel}: {lv.label}</>} back={<button onClick={() => setPhase('home')} className="back-link">← Back</button>} />
         <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 max-w-md mx-auto w-full gap-5">
           <p className="text-ink/50 text-sm text-center">{lv.desc} · {lv.ops.join(' ')} · ⏱ {lv.timer}s per question</p>
 
@@ -385,11 +376,7 @@ export default function ArithmeticRush() {
     const maxScore = TOTAL_ROUNDS * (POINTS_BASE + SPEED_BONUS)
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <header className="app-header px-4 py-3 flex items-center gap-3">
-          <button onClick={() => setPhase('home')} className="back-link">← Levels</button>
-          <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">🔢 Arithmetic Rush</h1>
-          <div className="w-12" />
-        </header>
+        <AppHeader title="🔢 Arithmetic Rush" back={<button onClick={() => setPhase('home')} className="back-link">← Levels</button>} />
         <div className="flex-1 overflow-auto px-4 py-6 max-w-md mx-auto w-full flex flex-col gap-5">
 
           {/* Score summary */}
@@ -470,13 +457,12 @@ export default function ArithmeticRush() {
 
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
-      <header className="app-header px-3 py-2 flex items-center gap-2">
-        <button onClick={() => setPhase('home')} className="back-link">← Levels</button>
-        <div className="flex-1 text-center text-sm font-semibold text-ink/60">
-          L{level} · {mode === '5q' ? `${roundNum}/${TOTAL_ROUNDS}` : `🔥 ${streak}`}
-        </div>
-        {mode === '5q' && <div className="text-xs font-bold text-accent shrink-0">{score.toLocaleString()} pts</div>}
-      </header>
+      <AppHeader
+        title={<>Level {level} · {mode === '5q' ? `${roundNum}/${TOTAL_ROUNDS}` : `🔥 ${streak}`}</>}
+        back={<button onClick={() => setPhase('home')} className="back-link">← Levels</button>}
+      >
+        {mode === '5q' && <div className="text-sm font-bold text-accent shrink-0">{score.toLocaleString()} pts</div>}
+      </AppHeader>
 
       {/* Timer bar */}
       {phase === 'playing' && (

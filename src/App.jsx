@@ -16,7 +16,8 @@ import ColorQuizMenuId from './pages/ColorQuizMenuId'
 import ColorNameQuizId from './pages/ColorNameQuizId'
 import ColorNameQuizIdInfinite from './pages/ColorNameQuizIdInfinite'
 import TSPGame from './pages/TSPGame'
-import TSPRealGame from './pages/TSPRealGame'
+import Unavailable from './pages/Unavailable'
+import { games } from './data/games'
 import ArithmeticRush from './pages/ArithmeticRush'
 import UCLGuesser from './pages/UCLGuesser'
 import KataTigaDua from './pages/KataTigaDua'
@@ -73,7 +74,7 @@ export default function App() {
   else if (route === '/colorguesser/idswatchquiz/play')   page = <ColorNameQuizId reverse />
   else if (route === '/colorguesser/idswatchquiz/infinite') page = <ColorNameQuizIdInfinite reverse />
   else if (route === '/tspgame') page = <TSPGame />
-  else if (route === '/tspreal') page = <TSPRealGame />
+  else if (route === '/tspreal') page = <Unavailable game={games.find((g) => g.id === 'tspreal')} />
   else if (route === '/arithmetic') page = <ArithmeticRush />
   else if (route === '/uclguesser') page = <UCLGuesser />
   else if (route === '/katatigadua') page = <KataTigaDua />

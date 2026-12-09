@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { colorsId } from '../data/colors_id'
+import AppHeader from '../components/AppHeader'
 
 const ROUND_TIME = 15
 const GAME_URL = 'https://ismailsunni.id/games/colorguesser'
@@ -83,7 +84,6 @@ export default function ColorNameQuizIdInfinite({ reverse = false }) {
 
   useEffect(() => {
     if (phase !== 'playing') return
-    setTimeLeft(ROUND_TIME)
     const id = setInterval(() => {
       setTimeLeft(t => {
         if (t <= 1) { clearInterval(id); onTimerExpireRef.current?.(); return 0 }
@@ -91,11 +91,7 @@ export default function ColorNameQuizIdInfinite({ reverse = false }) {
       })
     }, 1000)
     return () => clearInterval(id)
-  }, [phase, round])  // eslint-disable-line
-
-  onTimerExpireRef.current = () => {
-    if (picked === null) handlePick(null)
-  }
+  }, [phase, round])
 
   function handlePick(idx) {
     if (phase !== 'playing') return
@@ -126,7 +122,7 @@ export default function ColorNameQuizIdInfinite({ reverse = false }) {
       setStreak(s => s + 1)
       setRound(buildRound(usedRef.current))
       setPicked(null)
-      setPhase('playing')
+      setTimeLeft(ROUND_TIME); setPhase('playing')
     }
   }
 
@@ -153,7 +149,7 @@ export default function ColorNameQuizIdInfinite({ reverse = false }) {
       GAME_URL,
     ].join('\n')
     if (navigator.share) {
-      try { await navigator.share({ text }); return } catch {}
+      try { await navigator.share({ text }); return } catch { /* share cancelled */ }
     }
     navigator.clipboard.writeText(text).catch(() => {})
     setShareStatus('copied'); setTimeout(() => setShareStatus(null), 3000)
@@ -165,7 +161,7 @@ export default function ColorNameQuizIdInfinite({ reverse = false }) {
     setRound(buildRound(new Set()))
     setPicked(null)
     setWrongColor(null)
-    setPhase('playing')
+    setTimeLeft(ROUND_TIME); setPhase('playing')
   }
 
   const correctIdx = round.options.indexOf(round.correct)
@@ -173,17 +169,17 @@ export default function ColorNameQuizIdInfinite({ reverse = false }) {
   const stats = loadStats()
 
   // ── Game Over ─────────────────────────────────────────────────────────────
+  useEffect(() => {
+    onTimerExpireRef.current = () => {
+      if (picked === null) handlePick(null)
+    }
+  })
+
   if (phase === 'gameover') {
     const isNewBest = streak >= stats.bestStreak
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <header className="app-header px-4 py-3 flex items-center gap-3">
-          <a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>
-          <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">
-            ♾️ {reverse ? 'Warna → Nama' : 'Nama → Warna'}
-          </h1>
-          <div className="w-12" />
-        </header>
+        <AppHeader title={<>♾️ {reverse ? 'Warna → Nama' : 'Nama → Warna'}</>} back={<a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>} />
         <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 max-w-md mx-auto w-full gap-6">
           <div className="text-center">
             <div className="text-5xl mb-3">{streak === 0 ? '😅' : streak < 5 ? '🙂' : streak < 10 ? '🔥' : '🏆'}</div>
@@ -254,13 +250,9 @@ export default function ColorNameQuizIdInfinite({ reverse = false }) {
   // ── Playing / Result ──────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
-      <header className="app-header px-4 py-3 flex items-center gap-3">
-        <a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>
-        <h1 className="font-display text-xl font-bold text-ink flex-1 text-center">
-          ♾️ {reverse ? 'Warna → Nama' : 'Nama → Warna'}
-        </h1>
+      <AppHeader title={<>♾️ {reverse ? 'Warna → Nama' : 'Nama → Warna'}</>} back={<a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>}>
         <div className="text-sm font-bold text-ink/70 w-12 text-right">🔥 {streak}</div>
-      </header>
+      </AppHeader>
 
       {/* Timer bar */}
       {phase === 'playing' && (
