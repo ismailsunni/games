@@ -253,6 +253,16 @@ function Practice({ db }) {
   return <Game key={round} db={db} answer={answer} onRestart={() => { setAnswer(pick()); setRound((r) => r + 1) }} />
 }
 
+const help = (
+  <>
+    <p>Guess the mystery Champions League club (1992–93 to 2025–26, main tournament) in {MAX_GUESSES} guesses.</p>
+    <ul>
+      <li>Each guess shows its head-to-head record (W/D/L) against the mystery club, plus country, titles, debut and best finish.</li>
+      <li>↑/↓ means the answer's value is higher or lower.</li>
+    </ul>
+  </>
+)
+
 export default function UCLGuesser() {
   const [db, setDb] = useState(null)
   const [mode, setMode] = useState('daily')
@@ -261,15 +271,10 @@ export default function UCLGuesser() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader title="⚽ UCL Club Guesser" />
+      <AppHeader help={help} title="⚽ UCL Club Guesser" />
 
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-6">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm text-ink/60">
-            Guess the mystery Champions League club (1992–93 to 2025–26, main tournament).
-            ↑/↓ shows whether the answer's value is higher or lower.
-            {db && ` ${db.names.length} clubs · ${db.matchCount.toLocaleString()} matches.`}
-          </p>
+        <div className="flex justify-end">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>

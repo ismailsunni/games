@@ -71,6 +71,18 @@ function buildRound(usedIndices) {
   return { correct, options, correctIdx }
 }
 
+const help = (
+  <>
+    <ul>
+      <li><b>RGB Guesser</b>: see a color, set its red, green and blue values. The closer, the more points.</li>
+      <li><b>Name → Swatch</b>: pick the swatch that matches the color name.</li>
+      <li><b>Swatch → Name</b>: pick the name that matches the swatch.</li>
+      <li>♾️ Infinite: keep going until your first mistake, with a shorter timer.</li>
+    </ul>
+    <p>Available with English and Indonesian color names.</p>
+  </>
+)
+
 export default function ColorNameQuizIdInfinite({ reverse = false }) {
   const [phase, setPhase]       = useState('playing')
   const [streak, setStreak]     = useState(0)
@@ -179,7 +191,7 @@ export default function ColorNameQuizIdInfinite({ reverse = false }) {
     const isNewBest = streak >= stats.bestStreak
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <AppHeader title={<>♾️ {reverse ? 'Warna → Nama' : 'Nama → Warna'}</>} back={<a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>} />
+        <AppHeader help={help} title={<>♾️ {reverse ? 'Warna → Nama' : 'Nama → Warna'}</>} back={<a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>} />
         <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 max-w-md mx-auto w-full gap-6">
           <div className="text-center">
             <div className="text-5xl mb-3">{streak === 0 ? '😅' : streak < 5 ? '🙂' : streak < 10 ? '🔥' : '🏆'}</div>
@@ -250,7 +262,7 @@ export default function ColorNameQuizIdInfinite({ reverse = false }) {
   // ── Playing / Result ──────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
-      <AppHeader title={<>♾️ {reverse ? 'Warna → Nama' : 'Nama → Warna'}</>} back={<a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>}>
+      <AppHeader help={help} title={<>♾️ {reverse ? 'Warna → Nama' : 'Nama → Warna'}</>} back={<a href={reverse ? '/games/colorguesser/idswatchquiz' : '/games/colorguesser/idquiz'} className="back-link">← Back</a>}>
         <div className="text-sm font-bold text-ink/70 w-12 text-right">🔥 {streak}</div>
       </AppHeader>
 

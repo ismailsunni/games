@@ -392,6 +392,16 @@ function ResultScreen({ nodes, userRoute, optimal, onPlayAgain, onSettings }) {
 // ── Main ─────────────────────────────────────────────────────
 const DEFAULT_CONFIG = { nodeCount: 5 }
 
+const help = (
+  <>
+    <p>A traveling salesperson puzzle: visit every city once and return to the start, using the shortest route you can.</p>
+    <ul>
+      <li>Tap cities in order to build your route.</li>
+      <li>Your score compares your route with the optimal one: 100% means you found the best route.</li>
+    </ul>
+  </>
+)
+
 export default function TSPGame() {
   const [phase, setPhase]     = useState('lobby')
   const [config, setConfig]   = useState(DEFAULT_CONFIG)
@@ -497,7 +507,7 @@ export default function TSPGame() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader title="🗺️ TSP Game">
+      <AppHeader help={help} title="🗺️ TSP Game">
         <button onClick={() => setShowStats(true)} aria-label="Stats"
           className="text-sm text-ink/50 hover:text-accent font-medium border border-ink/20 px-2.5 py-1.5 rounded-lg hover:border-accent shrink-0">
           📊 <span className="hidden sm:inline">Stats</span>

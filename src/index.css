@@ -46,6 +46,9 @@
 }
 
 @layer components {
+  .help h3 { @apply font-semibold text-ink pt-1; }
+  .help ul { @apply list-disc pl-5 space-y-1; }
+  .help ol { @apply list-decimal pl-5 space-y-1; }
   .app-header {
     @apply sticky top-0 z-20 border-b border-ink/10 bg-canvas/80 backdrop-blur-md supports-[backdrop-filter]:bg-canvas/70;
   }

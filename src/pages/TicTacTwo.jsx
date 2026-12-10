@@ -45,6 +45,12 @@ function loadState() {
   return null
 }
 
+const help = (
+  <>
+    <p>Tic-tac-toe on a 2×2 board: get 2 in a row. Yes, whoever moves first wins. That's the joke.</p>
+  </>
+)
+
 export default function TicTacTwo() {
   const saved = loadState()
   const [computerFirst, setComputerFirst] = useState(saved?.computerFirst ?? false)
@@ -111,7 +117,7 @@ export default function TicTacTwo() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader title="✌️ Tic-Tac-Two">
+      <AppHeader help={help} title="✌️ Tic-Tac-Two">
         <span className="text-xs text-ink/40 border border-ink/20 rounded px-2 py-0.5">2×2</span>
       </AppHeader>
 

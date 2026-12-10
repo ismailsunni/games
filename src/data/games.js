@@ -2,7 +2,7 @@ export const games = [
   {
     id: 'acakkata',
     name: 'AcakKata',
-    description: 'Unscramble 18 Indonesian kata dasar, 30 seconds and one shuffle each. Daily and practice modes.',
+    description: 'Unscramble 8 Indonesian kata dasar, from 4 letters up to 11+. 30 seconds each, with a shuffle and a first-letter hint. Daily and practice modes.',
     emoji: '🔤',
     href: '/games/acakkata',
     category: 'Word',

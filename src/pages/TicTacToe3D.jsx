@@ -489,6 +489,13 @@ function StatsModal({ stats, onClose, onReset }) {
 // ── Main component ───────────────────────────────────────────
 const DEFAULT_CONFIG = { difficulty: 'Hard', linesToWin: 2, computerFirst: false, viewMode: 'layer' }
 
+const help = (
+  <>
+    <p>Tic-tac-toe across three stacked 3×3 layers. Get 3 in a row in any direction: within a layer, straight down through the layers, or diagonally through all three.</p>
+    <p>There are 49 winning lines in total. The center cube is part of the most lines.</p>
+  </>
+)
+
 export default function TicTacToe3D() {
   const [phase, setPhase]       = useState('lobby')
   const [config, setConfig]     = useState(DEFAULT_CONFIG)
@@ -612,7 +619,7 @@ export default function TicTacToe3D() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader title="🧊 Tic-Tac-3D">
+      <AppHeader help={help} title="🧊 Tic-Tac-3D">
         <button onClick={() => setShowStats(true)} aria-label="Stats"
           className="text-sm text-ink/50 hover:text-accent transition-colors font-medium border border-ink/20 px-2.5 py-1.5 rounded-lg hover:border-accent shrink-0">
           📊 <span className="hidden sm:inline">Stats</span>

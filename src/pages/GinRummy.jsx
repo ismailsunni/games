@@ -262,6 +262,69 @@ function HandSummary({ hand }) {
 }
 
 // ── Main component ────────────────────────────────────────────
+const help = (
+  <>
+    <section>
+      <h3 className="font-semibold text-ink mb-1">🎯 Goal</h3>
+      <p>Form your 10 cards into <strong>melds</strong> and reduce your <strong>deadwood</strong> (unmelded cards) to 10 or less to Knock, or 0 to Gin.</p>
+    </section>
+
+    <section>
+      <h3 className="font-semibold text-ink mb-1">🃏 Melds</h3>
+      <ul>
+        <li><strong>Set</strong> — 3 or 4 cards of the same rank (e.g. 7♠ 7♥ 7♦)</li>
+        <li><strong>Run</strong> — 3+ consecutive cards of the same suit (e.g. 5♣ 6♣ 7♣)</li>
+      </ul>
+      <p className="mt-1">Meld groups are highlighted in color automatically.</p>
+    </section>
+
+    <section>
+      <h3 className="font-semibold text-ink mb-1">🔄 Each Turn</h3>
+      <ol>
+        <li>Draw from the <strong>Stock</strong> (face-down) or <strong>Discard</strong> pile</li>
+        <li>Tap a card to select it, tap again to discard it — or use the Discard button</li>
+      </ol>
+    </section>
+
+    <section>
+      <h3 className="font-semibold text-ink mb-1">🏁 Ending a Round</h3>
+      <p>After drawing, select the card you want to discard. If the remaining 10 cards qualify:</p>
+      <ul className="mt-1">
+        <li><strong>Knock</strong> — deadwood ≤ 10. Score = your opponent's DW − yours</li>
+        <li><strong>Gin</strong> 🎉 — deadwood = 0. Score = 25 + opponent's DW</li>
+        <li><strong>Super Gin</strong> 🌟 — Gin with a 5-card same-suit run. Score = 50 + opponent's DW</li>
+        <li><strong>Undercut</strong> — if you knock but your opponent's DW ≤ yours, opponent scores 25 + difference</li>
+        <li><strong>Showdown</strong> — if the stock runs out twice, both hands are revealed. Gin (0) always wins. Both ≤ 10: higher deadwood wins. Both &gt; 10: lower wins. Only one ≤ 10: that player wins.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h3 className="font-semibold text-ink mb-1">🏆 Winning</h3>
+      <p>First player to reach <strong>the target score</strong> (100 by default) wins the game.</p>
+    </section>
+
+    <section>
+      <h3 className="font-semibold text-ink mb-1">🎨 Card Colors</h3>
+      <div className="flex flex-wrap gap-2 mt-1">
+        {MELD_COLORS.map((c, i) => (
+          <span key={i} className="flex items-center gap-1">
+            <span className="inline-block w-3 h-3 rounded" style={{ background: c.bg, border: `1px solid ${c.border}` }} />
+            <span>Meld {i + 1}</span>
+          </span>
+        ))}
+        <span className="flex items-center gap-1">
+          <span className="inline-block w-3 h-3 rounded bg-yellow-100 border border-yellow-400" />
+          <span>Selected</span>
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block w-3 h-3 rounded bg-orange-100 border border-orange-400" />
+          <span>Just drawn</span>
+        </span>
+      </div>
+    </section>
+  </>
+)
+
 export default function GinRummy() {
   const _save = loadSave()
   const [game, setGame] = useState(() => _save?.game ?? dealGame())
@@ -321,7 +384,6 @@ export default function GinRummy() {
     return _save?.phase === 'computer' ? 'Draw a card to start!' : m
   })
   const [roundResult, setRoundResult] = useState(() => _save?.roundResult ?? null)
-  const [showHelp, setShowHelp] = useState(false)
   const [showStats, setShowStats] = useState(false)
   const [showConfig, setShowConfig] = useState(false)
   const [showCounting, setShowCounting] = useState(false)
@@ -686,7 +748,7 @@ export default function GinRummy() {
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
       {/* Header */}
-      <AppHeader title={<>🃏 Gin Rummy{screen === 'playing' && <span className="text-ink/40 font-normal text-sm"> · {difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}</span>}</>}>
+      <AppHeader help={help} title={<>🃏 Gin Rummy{screen === 'playing' && <span className="text-ink/40 font-normal text-sm"> · {difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}</span>}</>}>
         <button onClick={() => { clearSave(); setScreen('home') }} className="text-ink/40 hover:text-accent text-sm shrink-0" title="Menu">≡ Menu</button>
         <div className="text-sm font-medium text-ink/70 shrink-0">
           <span className="text-accent font-bold">{scores.player}</span>
@@ -885,11 +947,6 @@ export default function GinRummy() {
           className="w-9 h-9 rounded-full bg-ink text-paper text-sm font-bold shadow-lg hover:bg-ink/80 transition-colors"
           title="Stats"
         >📊</button>
-        <button
-          onClick={() => setShowHelp(true)}
-          className="w-9 h-9 rounded-full bg-ink text-paper text-sm font-bold shadow-lg hover:bg-ink/80 transition-colors"
-          aria-label="Help"
-        >?</button>
       </div>
 
       {/* Card counting panel */}
@@ -987,7 +1044,7 @@ export default function GinRummy() {
       {/* Home screen */}
       {screen === 'home' && (
         <div className="fixed inset-0 bg-canvas z-40 flex flex-col">
-          <AppHeader title="🃏 Gin Rummy" />
+          <AppHeader help={help} title="🃏 Gin Rummy" />
           <div className="flex-1 flex flex-col items-center justify-center p-8">
           <div className="text-5xl mb-4">🃏</div>
           <h2 className="text-3xl font-bold text-ink mb-1">Gin Rummy</h2>
@@ -1034,9 +1091,6 @@ export default function GinRummy() {
             <button onClick={() => setShowStats(true)}
               className="w-10 h-10 rounded-full bg-ink/10 text-lg hover:bg-ink/20 transition-colors"
               title="Stats">📊</button>
-            <button onClick={() => setShowHelp(true)}
-              className="w-10 h-10 rounded-full bg-ink/10 text-ink font-bold hover:bg-ink/20 transition-colors"
-              title="How to play">?</button>
           </div>
           </div>
         </div>
@@ -1107,90 +1161,6 @@ export default function GinRummy() {
         <FlyingCard key={f.id} card={f.card} fromRect={f.fromRect} toRect={f.toRect} faceDown={f.faceDown} />
       ))}
 
-      {showHelp && (
-        <div
-          className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4"
-          onClick={() => setShowHelp(false)}
-        >
-          <div
-            className="bg-paper rounded-2xl w-full max-w-md max-h-[80vh] overflow-y-auto p-5 shadow-2xl"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-lg font-bold text-ink">How to Play — Gin Rummy</h2>
-              <button onClick={() => setShowHelp(false)} className="text-ink/40 hover:text-ink text-xl leading-none">✕</button>
-            </div>
-
-            <div className="space-y-4 text-sm text-ink/80">
-              <section>
-                <h3 className="font-semibold text-ink mb-1">🎯 Goal</h3>
-                <p>Form your 10 cards into <strong>melds</strong> and reduce your <strong>deadwood</strong> (unmelded cards) to 10 or less to Knock, or 0 to Gin.</p>
-              </section>
-
-              <section>
-                <h3 className="font-semibold text-ink mb-1">🃏 Melds</h3>
-                <ul className="list-disc list-inside space-y-1">
-                  <li><strong>Set</strong> — 3 or 4 cards of the same rank (e.g. 7♠ 7♥ 7♦)</li>
-                  <li><strong>Run</strong> — 3+ consecutive cards of the same suit (e.g. 5♣ 6♣ 7♣)</li>
-                </ul>
-                <p className="mt-1">Meld groups are highlighted in color automatically.</p>
-              </section>
-
-              <section>
-                <h3 className="font-semibold text-ink mb-1">🔄 Each Turn</h3>
-                <ol className="list-decimal list-inside space-y-1">
-                  <li>Draw from the <strong>Stock</strong> (face-down) or <strong>Discard</strong> pile</li>
-                  <li>Tap a card to select it, tap again to discard it — or use the Discard button</li>
-                </ol>
-              </section>
-
-              <section>
-                <h3 className="font-semibold text-ink mb-1">🏁 Ending a Round</h3>
-                <p>After drawing, select the card you want to discard. If the remaining 10 cards qualify:</p>
-                <ul className="list-disc list-inside space-y-1 mt-1">
-                  <li><strong>Knock</strong> — deadwood ≤ 10. Score = your opponent's DW − yours</li>
-                  <li><strong>Gin</strong> 🎉 — deadwood = 0. Score = 25 + opponent's DW</li>
-                  <li><strong>Super Gin</strong> 🌟 — Gin with a 5-card same-suit run. Score = 50 + opponent's DW</li>
-                  <li><strong>Undercut</strong> — if you knock but your opponent's DW ≤ yours, opponent scores 25 + difference</li>
-                  <li><strong>Showdown</strong> — if the stock runs out twice, both hands are revealed. Gin (0) always wins. Both ≤ 10: higher deadwood wins. Both &gt; 10: lower wins. Only one ≤ 10: that player wins.</li>
-                </ul>
-              </section>
-
-              <section>
-                <h3 className="font-semibold text-ink mb-1">🏆 Winning</h3>
-                <p>First player to reach <strong>{targetScore} points</strong> wins the game.</p>
-              </section>
-
-              <section>
-                <h3 className="font-semibold text-ink mb-1">🎨 Card Colors</h3>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  {MELD_COLORS.map((c, i) => (
-                    <span key={i} className="flex items-center gap-1">
-                      <span className="inline-block w-3 h-3 rounded" style={{ background: c.bg, border: `1px solid ${c.border}` }} />
-                      <span>Meld {i + 1}</span>
-                    </span>
-                  ))}
-                  <span className="flex items-center gap-1">
-                    <span className="inline-block w-3 h-3 rounded bg-yellow-100 border border-yellow-400" />
-                    <span>Selected</span>
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <span className="inline-block w-3 h-3 rounded bg-orange-100 border border-orange-400" />
-                    <span>Just drawn</span>
-                  </span>
-                </div>
-              </section>
-            </div>
-
-            <button
-              onClick={() => setShowHelp(false)}
-              className="mt-5 w-full py-2 bg-ink text-paper rounded-lg font-medium hover:bg-ink/80 transition-colors"
-            >
-              Got it!
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

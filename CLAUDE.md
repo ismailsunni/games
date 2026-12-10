@@ -54,7 +54,7 @@ Routes: `/` (GameList), `/tictactoe`, `/tictactoe3d`, `/ginrummy`
    ```js
    { id: 'mygame', name: 'My Game', description: '...', emoji: '🎲', href: '/games/mygame', category: 'Puzzle', tile: 'from-sky-400 to-indigo-600' }
    ```
-4. Page shell: `<header className="app-header px-4 py-3 flex items-center gap-3">` with `<HomeLink />` (`src/components/HomeLink.jsx`) as the way home; `back-link` (in `src/index.css`) is for going back to a parent screen.
+4. Page shell: `<header className="app-header px-4 py-3 flex items-center gap-3">` with `<HomeLink />` (`src/components/HomeLink.jsx`) as the way home; `back-link` (in `src/index.css`) is for going back to a parent screen. Pass the rules as `help={...}` to `AppHeader`: it adds a ❓ button that opens a "How to play" sheet (auto-opens on the first visit to each game).
 
 ## AI (Tic-Tac-Toe)
 

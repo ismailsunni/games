@@ -48,6 +48,16 @@ function loadState() {
 
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard']
 
+const help = (
+  <>
+    <p>Get your marks in a row before the computer does. You are ✕, the computer is ○.</p>
+    <ul>
+      <li>Choose the board size (3×3 up to 10×10) and how many in a row are needed to win.</li>
+      <li>Easy plays randomly, Medium blocks and attacks, Hard thinks ahead.</li>
+    </ul>
+  </>
+)
+
 export default function TicTacToe() {
   const saved = loadState()
   const [boardSize,    setBoardSize]    = useState(Math.max(3, saved?.boardSize ?? 3))
@@ -163,7 +173,7 @@ export default function TicTacToe() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader title="⭕ Tic-Tac-Toe" />
+      <AppHeader help={help} title="⭕ Tic-Tac-Toe" />
 
       <main className="max-w-xl mx-auto px-6 py-10 flex flex-col items-center gap-8">
         {/* Settings */}

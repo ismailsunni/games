@@ -282,6 +282,17 @@ function Practice({ data, settings }) {
   return <Game key={seed} words={data.valid} pool={data.answers} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(practice)" settings={settings} />
 }
 
+const help = (
+  <>
+    <p>Solve {BOARDS} five-letter Indonesian words at once in {MAX} guesses. Every guess goes to every board.</p>
+    <ul>
+      <li>🟩 right letter, right spot · 🟨 in the word, wrong spot · ⬜ not in the word</li>
+      <li>Tap a board (or use arrow keys) to see its colors on the keyboard.</li>
+      <li>Settings let you hide solved boards, show known letters, or switch to color-blind colors.</li>
+    </ul>
+  </>
+)
+
 export default function KataTigaDua() {
   const [data, setData] = useState(null)
   const [mode, setMode] = useState('daily')
@@ -297,10 +308,9 @@ export default function KataTigaDua() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader title="🇮🇩 KataTigaDua" />
+      <AppHeader help={help} title="🇮🇩 KataTigaDua" />
       <main className="max-w-5xl mx-auto px-4 pt-4">
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <p className="text-sm text-ink/60">Solve 32 Indonesian words at once in {MAX} guesses. Every guess goes to every board. Tap a board (or use arrow keys) to see its colors on the keyboard.</p>
+        <div className="flex justify-end mb-3">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>

@@ -39,6 +39,18 @@ function pickColors(count) {
   return shuffled.slice(0, count)
 }
 
+const help = (
+  <>
+    <ul>
+      <li><b>RGB Guesser</b>: see a color, set its red, green and blue values. The closer, the more points.</li>
+      <li><b>Name → Swatch</b>: pick the swatch that matches the color name.</li>
+      <li><b>Swatch → Name</b>: pick the name that matches the swatch.</li>
+      <li>♾️ Infinite: keep going until your first mistake, with a shorter timer.</li>
+    </ul>
+    <p>Available with English and Indonesian color names.</p>
+  </>
+)
+
 export default function RGBGuesser() {
   const [phase, setPhase] = useState('playing') // playing | result | gameover
   const [roundColors, setRoundColors] = useState(() => pickColors(TOTAL_ROUNDS))
@@ -125,7 +137,7 @@ export default function RGBGuesser() {
     const maxPossible = Math.round(Math.sqrt(3) * 255) * TOTAL_ROUNDS
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <AppHeader title="🌈 RGB Guesser" back={<a href="/games/colorguesser" className="back-link">← Back</a>}>
+        <AppHeader help={help} title="🌈 RGB Guesser" back={<a href="/games/colorguesser" className="back-link">← Back</a>}>
           <div className="text-sm text-ink/60 w-16 text-right">Final</div>
         </AppHeader>
 
@@ -202,7 +214,7 @@ export default function RGBGuesser() {
 
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
-      <AppHeader title="🌈 RGB Guesser" back={<a href="/games/colorguesser" className="back-link">← Back</a>}>
+      <AppHeader help={help} title="🌈 RGB Guesser" back={<a href="/games/colorguesser" className="back-link">← Back</a>}>
         <div className="text-sm text-ink/60 whitespace-nowrap">
           {currentRound + 1}/{TOTAL_ROUNDS}
         </div>

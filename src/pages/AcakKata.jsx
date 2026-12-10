@@ -206,6 +206,20 @@ function Practice({ data }) {
   return <Game key={seed} data={data} words={words} onRestart={() => setSeed(String(Math.random()))} label="(practice)" />
 }
 
+const help = (
+  <>
+    <p>Susun {TOTAL} kata dasar dari huruf acak, dari 4 huruf sampai 11+. Pakai semua huruf, {TIME} detik per kata. Kata lain yang sah dari huruf yang sama juga benar.</p>
+    <ul>
+      <li>⌫ hapus satu · 🧹 kosongkan · 🔀 acak ulang (1×)</li>
+      <li>💡 huruf pertama, tapi sisa waktu dipotong setengah</li>
+      <li>⏭ lewati kata</li>
+      <li>Di komputer: ketik hurufnya, Backspace, Esc, Spasi untuk acak</li>
+    </ul>
+    <p>Skor: 🟩 &lt;10s · 🟨 &lt;20s · 🟧 lebih lama · 🟥 waktu habis · ⬜ dilewati. Bulat (🟢) = pakai 💡.</p>
+    <p className="text-ink/50">Terinspirasi dari <a href="https://pzlgames.com/games/18words/" target="_blank" rel="noreferrer" className="underline hover:text-accent">18 Words</a>.</p>
+  </>
+)
+
 export default function AcakKata() {
   const [mode, setMode] = useState('daily')
   const [data, setData] = useState(null)
@@ -223,14 +237,9 @@ export default function AcakKata() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader title="🔤 AcakKata" />
+      <AppHeader help={help} title="🔤 AcakKata" />
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8">
-        <div className="flex items-start justify-between gap-3 mb-6">
-          <details className="text-sm text-ink/60">
-            <summary className="cursor-pointer font-semibold text-ink/70">❓ Cara main</summary>
-            <p className="mt-2">Susun {TOTAL} kata dasar dari huruf acak, makin lama makin panjang. Pakai semua huruf, {TIME} detik per kata. 🔀 acak 1×, 💡 huruf pertama (waktu −½), ⏭ lewati.</p>
-            <p className="mt-1">Terinspirasi dari <a href="https://pzlgames.com/games/18words/" target="_blank" rel="noreferrer" className="underline hover:text-accent">18 Words</a>.</p>
-          </details>
+        <div className="flex justify-end mb-6">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>

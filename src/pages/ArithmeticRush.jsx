@@ -170,6 +170,17 @@ async function generateScoreCard({ mode, level, streak, score, results }) {
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
+const help = (
+  <>
+    <p>Answer arithmetic questions against the clock. Faster answers earn a speed bonus.</p>
+    <ul>
+      <li>8 levels, from single-digit addition to chained operations.</li>
+      <li>Get {UNLOCK_THRESH} of {TOTAL_ROUNDS} right to unlock the next level.</li>
+      <li>Infinite mode: keep your streak going until the first mistake.</li>
+    </ul>
+  </>
+)
+
 export default function ArithmeticRush() {
   const [phase, setPhase]     = useState('home')    // home | modeSelect | playing | feedback | gameover
   const [mode, setMode]       = useState('5q')
@@ -294,7 +305,7 @@ export default function ArithmeticRush() {
     const st = loadStats()
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <AppHeader title="🔢 Arithmetic Rush" />
+        <AppHeader help={help} title="🔢 Arithmetic Rush" />
         <div className="flex-1 overflow-auto px-4 py-6 max-w-lg mx-auto w-full">
           <p className="text-ink/50 text-sm text-center mb-6">Pick a level — complete 5 questions with ≥3 correct to unlock the next</p>
           <div className="flex flex-col gap-3">
@@ -339,7 +350,7 @@ export default function ArithmeticRush() {
     const lv = LEVELS[pendingLevel - 1]
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <AppHeader title={<>Level {pendingLevel}: {lv.label}</>} back={<button onClick={() => setPhase('home')} className="back-link">← Back</button>} />
+        <AppHeader help={help} title={<>Level {pendingLevel}: {lv.label}</>} back={<button onClick={() => setPhase('home')} className="back-link">← Back</button>} />
         <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 max-w-md mx-auto w-full gap-5">
           <p className="text-ink/50 text-sm text-center">{lv.desc} · {lv.ops.join(' ')} · ⏱ {lv.timer}s per question</p>
 
@@ -376,7 +387,7 @@ export default function ArithmeticRush() {
     const maxScore = TOTAL_ROUNDS * (POINTS_BASE + SPEED_BONUS)
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <AppHeader title="🔢 Arithmetic Rush" back={<button onClick={() => setPhase('home')} className="back-link">← Levels</button>} />
+        <AppHeader help={help} title="🔢 Arithmetic Rush" back={<button onClick={() => setPhase('home')} className="back-link">← Levels</button>} />
         <div className="flex-1 overflow-auto px-4 py-6 max-w-md mx-auto w-full flex flex-col gap-5">
 
           {/* Score summary */}
@@ -457,7 +468,7 @@ export default function ArithmeticRush() {
 
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
-      <AppHeader
+      <AppHeader help={help}
         title={<>Level {level} · {mode === '5q' ? `${roundNum}/${TOTAL_ROUNDS}` : `🔥 ${streak}`}</>}
         back={<button onClick={() => setPhase('home')} className="back-link">← Levels</button>}
       >

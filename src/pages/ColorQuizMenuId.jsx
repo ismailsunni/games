@@ -1,5 +1,17 @@
 import AppHeader from '../components/AppHeader'
 // Sub-menu for Indonesian color quiz: Warna→Nama or Nama→Warna, choose Infinite or 5-Round
+const help = (
+  <>
+    <ul>
+      <li><b>RGB Guesser</b>: see a color, set its red, green and blue values. The closer, the more points.</li>
+      <li><b>Name → Swatch</b>: pick the swatch that matches the color name.</li>
+      <li><b>Swatch → Name</b>: pick the name that matches the swatch.</li>
+      <li>♾️ Infinite: keep going until your first mistake, with a shorter timer.</li>
+    </ul>
+    <p>Available with English and Indonesian color names.</p>
+  </>
+)
+
 export default function ColorQuizMenuId({ type }) {
   // type: 'swatch' | 'name'
   const isReverse = type === 'swatch'
@@ -11,7 +23,7 @@ export default function ColorQuizMenuId({ type }) {
 
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
-      <AppHeader title={title} back={<a href="/games/colorguesser" className="back-link">← Back</a>} />
+      <AppHeader help={help} title={title} back={<a href="/games/colorguesser" className="back-link">← Back</a>} />
 
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 max-w-md mx-auto w-full gap-6">
         <div className="text-center">

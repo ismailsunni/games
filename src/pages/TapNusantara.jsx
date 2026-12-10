@@ -310,14 +310,24 @@ function Practice() {
   return <Game key={seed} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(practice)" />
 }
 
+const help = (
+  <>
+    <p>Tap where each kabupaten/kota is on the map. {ROUNDS} places a day, {TIME} seconds each.</p>
+    <ul>
+      <li>Tap to drop a pin, tap again to move it, hold to confirm.</li>
+      <li>Up to 100 points per place: inside the border scores full, the further away the fewer.</li>
+      <li>After each round you get a fun fact from Wikipedia.</li>
+    </ul>
+  </>
+)
+
 export default function TapNusantara() {
   const [mode, setMode] = useState('daily')
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader title="📍 TapNusantara" />
+      <AppHeader help={help} title="📍 TapNusantara" />
       <main className="max-w-5xl mx-auto px-4 pt-4">
-        <div className="flex items-start justify-end sm:justify-between gap-3 mb-3">
-          <p className="hidden sm:block text-sm text-ink/60">Tap where each kabupaten/kota is on the map. {TIME}s per round, up to 100 points, the closer the better.</p>
+        <div className="flex justify-end mb-3">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>

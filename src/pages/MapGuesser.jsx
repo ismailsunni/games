@@ -181,6 +181,17 @@ function makeLineStyle() {
   })
 }
 
+const help = (
+  <>
+    <p>Each round shows a city name. Tap the map where you think it is.</p>
+    <ul>
+      <li>{TOTAL_ROUNDS} rounds, {ROUND_TIME} seconds each.</li>
+      <li>The closer your guess, the more points.</li>
+      <li>Pick a region first: all cities, capitals, Europe or Indonesia.</li>
+    </ul>
+  </>
+)
+
 export default function MapGuesser() {
   const questionMapRef = useRef(null)
   const guessMapRef = useRef(null)
@@ -199,7 +210,6 @@ export default function MapGuesser() {
   const [filter, setFilter] = useState('all')
   const MIN_ZOOM = getMinZoom(filter)
   const [phase, setPhase] = useState('home') // home | lobby | question | guessing | result | gameover | explorer
-  const [showHelp, setShowHelp] = useState(false)
   const [showStatsModal, setShowStatsModal] = useState(false)
   const [explorerFilter, setExplorerFilter] = useState('all')
   const [popup, setPopup] = useState(null) // {name, country}
@@ -812,7 +822,7 @@ export default function MapGuesser() {
   if (isHome) {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <AppHeader title="🌍 Map Guesser" />
+        <AppHeader help={help} title="🌍 Map Guesser" />
         <div className="flex-1 flex flex-col items-center justify-center px-6 gap-8">
           <div className="text-center">
             <div className="text-6xl mb-3">🌍</div>
@@ -834,10 +844,6 @@ export default function MapGuesser() {
             <button onClick={() => setShowStatsModal(true)}
               className="w-full border border-ink/20 text-ink/70 font-medium py-3 rounded-xl hover:border-accent hover:text-accent">
               📊 Stats
-            </button>
-            <button onClick={() => setShowHelp(true)}
-              className="w-full border border-ink/20 text-ink/70 font-medium py-3 rounded-xl hover:border-accent hover:text-accent">
-              ❓ How to Play
             </button>
           </div>
         </div>
@@ -872,27 +878,6 @@ export default function MapGuesser() {
           </div>
         )}
 
-        {/* Help modal */}
-        {showHelp && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-sm p-4"
-            onClick={() => setShowHelp(false)}>
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-6 flex flex-col gap-4"
-              onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-xl font-bold text-ink">How to Play</h2>
-                <button onClick={() => setShowHelp(false)} className="text-ink/40 hover:text-ink text-xl">✕</button>
-              </div>
-              <p className="text-sm text-ink/70 leading-relaxed">
-                Each round you see a city name. Click on the map where you think that city is.
-                Score is based on distance accuracy. {ROUND_TIME} seconds per round, {TOTAL_ROUNDS} rounds total.
-              </p>
-              <button onClick={() => setShowHelp(false)}
-                className="w-full bg-accent text-white font-bold py-2.5 rounded-xl hover:opacity-90 mt-2">
-                Got it!
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     )
   }
@@ -909,7 +894,7 @@ export default function MapGuesser() {
 
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <AppHeader title="🗺️ Map Guesser" back={<button onClick={() => setPhase('home')} className="back-link">← Back</button>} />
+        <AppHeader help={help} title="🗺️ Map Guesser" back={<button onClick={() => setPhase('home')} className="back-link">← Back</button>} />
 
         <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 max-w-md mx-auto w-full gap-8">
           <div className="text-center">
@@ -990,7 +975,7 @@ export default function MapGuesser() {
     ]
     return (
       <div className="fixed inset-0 flex flex-col bg-paper font-body overflow-hidden">
-        <AppHeader
+        <AppHeader help={help}
           title="🌍 Cities Explorer"
           back={<button onClick={() => { setPhase('lobby'); setPopup(null); if (explorerOverlayRef.current) explorerOverlayRef.current.setPosition(undefined) }} className="back-link">← Back</button>}
         />
@@ -1036,7 +1021,7 @@ export default function MapGuesser() {
   if (isGameover) {
     return (
       <div className="min-h-screen bg-paper font-body flex flex-col">
-        <AppHeader title="🗺️ Map Guesser">
+        <AppHeader help={help} title="🗺️ Map Guesser">
           <div className="text-sm text-ink/60 w-20 text-right">Final</div>
         </AppHeader>
 
@@ -1130,7 +1115,7 @@ export default function MapGuesser() {
   return (
     <div className="fixed inset-0 flex flex-col bg-paper font-body overflow-hidden">
       {/* Header */}
-      <AppHeader title="🗺️ Map Guesser">
+      <AppHeader help={help} title="🗺️ Map Guesser">
         <div className="text-sm text-ink/60 whitespace-nowrap">
           {currentRound + 1}/{TOTAL_ROUNDS} · <b className="text-ink">{totalScore.toLocaleString()}</b> pts
         </div>

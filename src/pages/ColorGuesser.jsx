@@ -8,12 +8,24 @@ function loadRGBStats() {
   } catch { return { gamesPlayed: 0, bestTotal: null } }
 }
 
+const help = (
+  <>
+    <ul>
+      <li><b>RGB Guesser</b>: see a color, set its red, green and blue values. The closer, the more points.</li>
+      <li><b>Name → Swatch</b>: pick the swatch that matches the color name.</li>
+      <li><b>Swatch → Name</b>: pick the name that matches the swatch.</li>
+      <li>♾️ Infinite: keep going until your first mistake, with a shorter timer.</li>
+    </ul>
+    <p>Available with English and Indonesian color names.</p>
+  </>
+)
+
 export default function ColorGuesser() {
   const rgbStats = loadRGBStats()
 
   return (
     <div className="min-h-screen bg-paper font-body flex flex-col">
-      <AppHeader title="🎨 Color Guesser" />
+      <AppHeader help={help} title="🎨 Color Guesser" />
 
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 max-w-md mx-auto w-full gap-6">
         <p className="text-ink/60 text-sm text-center">

@@ -240,6 +240,18 @@ function Practice({ model }) {
   return <Game key={answer} model={model} answer={answer} onRestart={() => setAnswer(pick())} label="(practice)" />
 }
 
+const help = (
+  <>
+    <p>Guess the secret Indonesian word. Each guess shows how close its <i>meaning</i> is, not its spelling.</p>
+    <ul>
+      <li>Words among the 1000 closest get a rank: 1000/1000 is the nearest.</li>
+      <li>Further away shows 😐 tepid or 🥶 cold.</li>
+      <li>Stuck? Ask for a hint word.</li>
+    </ul>
+    <p>Daily is the same word for everyone today; Practice is unlimited.</p>
+  </>
+)
+
 export default function Semantika() {
   const [model, setModel] = useState(null)
   const [mode, setMode] = useState('daily')
@@ -248,10 +260,9 @@ export default function Semantika() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader title="🧠 Semantika" />
+      <AppHeader help={help} title="🧠 Semantika" />
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm text-ink/60">Guess the secret Indonesian word. Each guess shows how close its <i>meaning</i> is — not its spelling.</p>
+        <div className="flex justify-end">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
