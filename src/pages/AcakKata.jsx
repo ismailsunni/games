@@ -96,23 +96,28 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
   }, [])
 
   const btn = 'border border-ink/20 min-w-12 h-11 px-3 rounded-lg font-semibold text-lg text-ink disabled:opacity-40'
-  const tile = 'w-12 h-12 sm:w-14 sm:h-14 rounded-lg flex items-center justify-center font-display text-2xl font-bold uppercase'
+  const face = 'flex items-center justify-center font-display font-bold uppercase'
+  const tile = `${face} rounded-lg w-12 h-12 sm:w-14 sm:h-14 text-2xl`
+  // The answer stays on one line so the word reads as a whole; it shrinks to fit long words.
+  const slot = `${face} aspect-square leading-none rounded-md sm:rounded-lg w-[min(3rem,calc((100vw-2rem)/var(--n)-0.25rem))] sm:w-14 ${word.length > 8 ? 'text-xl' : 'text-2xl'} sm:text-2xl`
   return (
     <div className="flex flex-col items-center gap-5">
       <div className="flex items-center gap-2">
         <Countdown secs={secs} onEnd={() => done({ ok: false })} />
         {lock > 0 && <span className="text-sm text-accent font-semibold animate-slide-up">💡 Waktu dipotong setengah</span>}
       </div>
-      <div className={`flex flex-wrap justify-center gap-1.5 ${wrong ? 'animate-shake' : ''}`}>
+      <div style={{ '--n': word.length }} className={`flex justify-center gap-1 sm:gap-1.5 ${wrong ? 'animate-shake' : ''}`}>
         {tiles.map((_, k) => {
           const j = picked[k]
           return (
-            <button key={k} onClick={back} className={`${tile} border-2 ${k < lock ? 'border-accent bg-accent text-white' : j != null ? (wrong ? 'border-red-500 text-red-500' : 'border-accent text-ink') : 'border-ink/15'}`}>
+            <button key={k} onClick={back} className={`${slot} border-2 ${k < lock ? 'border-accent bg-accent text-white' : j != null ? (wrong ? 'border-red-500 text-red-500' : 'border-accent text-ink') : 'border-ink/15'}`}>
               {j != null && tiles[j]}
             </button>
           )
         })}
       </div>
+      {/* Letters and actions sit at the bottom on phones, within thumb reach. */}
+      <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col items-center gap-3 border-t border-ink/10 bg-paper/95 backdrop-blur px-2 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:gap-5 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
       <div className="flex flex-wrap justify-center gap-1.5">
         {tiles.map((l, i) => (
           <button key={i} onClick={() => add(i)} disabled={picked.includes(i)} className={`${tile} bg-ink text-paper shadow-md active:scale-95 transition disabled:opacity-15`}>{l}</button>
@@ -124,6 +129,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
         <button onClick={reshuffle} disabled={shuffled} title="Acak ulang (1×)" className={btn}>🔀</button>
         <button onClick={hint} disabled={lock > 0} title="Huruf pertama, waktu −½" className={btn}>💡 −⏱/2</button>
         <button onClick={() => done({ ok: false, pass: true })} title="Lewati" className={btn}>⏭</button>
+      </div>
       </div>
       <p className="hidden sm:block text-xs text-ink/40">Ketik hurufnya · Backspace hapus · Esc kosongkan · Spasi/Shift acak</p>
     </div>
