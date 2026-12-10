@@ -93,6 +93,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
     return () => window.removeEventListener('keydown', h)
   }, [])
 
+  const btn = 'border border-ink/20 min-w-12 h-11 px-3 rounded-lg font-semibold text-lg text-ink disabled:opacity-40'
   const tile = 'w-12 h-12 sm:w-14 sm:h-14 rounded-lg flex items-center justify-center font-display text-2xl font-bold uppercase'
   return (
     <div className="flex flex-col items-center gap-5">
@@ -116,11 +117,11 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
         ))}
       </div>
       <div className="flex flex-wrap justify-center gap-2">
-        <button onClick={back} disabled={picked.length <= lock} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">⌫ Hapus</button>
-        <button onClick={clear} disabled={picked.length <= lock} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">✕ Kosongkan</button>
-        <button onClick={hint} disabled={lock > 0} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">💡 Huruf pertama (−½ waktu)</button>
-        <button onClick={reshuffle} disabled={shuffled} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">🔀 Acak {shuffled ? '(0)' : '(1)'}</button>
-        <button onClick={() => onDone({ ok: false, pass: true })} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink">⏭ Lewati</button>
+        <button onClick={back} disabled={picked.length <= lock} title="Hapus" className={btn}>⌫</button>
+        <button onClick={clear} disabled={picked.length <= lock} title="Kosongkan" className={btn}>✕</button>
+        <button onClick={reshuffle} disabled={shuffled} title="Acak ulang (1×)" className={btn}>🔀</button>
+        <button onClick={hint} disabled={lock > 0} title="Huruf pertama, waktu −½" className={btn}>💡 −½⏱</button>
+        <button onClick={() => onDone({ ok: false, pass: true })} title="Lewati" className={btn}>⏭</button>
       </div>
       <p className="hidden sm:block text-xs text-ink/40">Ketik hurufnya · Backspace hapus · Esc kosongkan · Spasi/Shift acak</p>
     </div>
@@ -223,7 +224,7 @@ export default function AcakKata() {
       <AppHeader title="🔤 AcakKata" />
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8">
         <div className="flex items-start justify-between gap-3 mb-6">
-          <p className="text-sm text-ink/60">Susun {TOTAL} kata dasar dari huruf acak. Pakai semua huruf, {TIME} detik dan 1× acak per kata.</p>
+          <p className="text-sm text-ink/60">Susun {TOTAL} kata dasar dari huruf acak. Pakai semua huruf, {TIME} detik per kata. 🔀 acak 1×, 💡 huruf pertama (waktu −½), ⏭ lewati.</p>
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
