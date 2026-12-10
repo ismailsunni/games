@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { answers as answerText } from '../data/semantika.json'
 import AppHeader from '../components/AppHeader'
+import StatsButton from '../components/Stats'
+import { useRecord } from '../utils/stats'
 
 const DIM = 128
 const TOP = 1000
@@ -106,7 +108,7 @@ function ShareButton({ label, guesses, hints, won }) {
   )
 }
 
-function Game({ model, answer, initial, onChange, onRestart, label }) {
+function Game({ model, answer, initial, onChange, date = null, onRestart, label }) {
   const t = useMemo(() => target(model, answer), [model, answer])
   const [state, setState] = useState({ words: [], hints: [], gaveUp: false, ...initial })
   const [input, setInput] = useState('')
@@ -119,6 +121,7 @@ function Game({ model, answer, initial, onChange, onRestart, label }) {
   })
   const won = state.words.includes(answer)
   const over = won || state.gaveUp
+  useRecord('semantika', date, over, won ? state.words.length : null)
   const latest = guesses.at(-1)
 
   function update(next) {
@@ -231,7 +234,7 @@ function Game({ model, answer, initial, onChange, onRestart, label }) {
 function Daily({ model }) {
   const date = today()
   const key = `semantika-${date}`
-  return <Game model={model} answer={dailyAnswer(date)} initial={load(key)} onChange={(s) => save(key, s)} label={date} />
+  return <Game model={model} answer={dailyAnswer(date)} initial={load(key)} onChange={(s) => save(key, s)} date={date} label={date} />
 }
 
 function Practice({ model }) {
@@ -260,7 +263,7 @@ export default function Semantika() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="🧠 Semantika" />
+      <AppHeader help={help} title="🧠 Semantika"><StatsButton id="semantika" low canFail note="Score = guesses to find the word (fewer is better); giving up counts as a loss." /></AppHeader>
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-4">
         <div className="flex justify-end">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">

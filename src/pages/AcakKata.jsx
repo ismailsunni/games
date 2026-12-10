@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Countdown from '../components/Countdown'
 import AppHeader from '../components/AppHeader'
+import StatsButton from '../components/Stats'
+import { useRecord } from '../utils/stats'
 
 // One word per length: 4…10 letters, then one 11+ letter word (pooled under XL).
 const XL = 11
@@ -136,7 +138,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
   )
 }
 
-function Game({ data, words, initial = [], onChange, onRestart, label }) {
+function Game({ data, words, initial = [], onChange, date = null, onRestart, label }) {
   const [results, setResults] = useState(initial)
   const [playing, setPlaying] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -144,6 +146,7 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
   const done = cur >= TOTAL
   const last = results[cur - 1]
   const found = results.filter((r) => r.ok).length
+  useRecord('acakkata', date, done, found)
   const btn = 'bg-accent text-white px-5 py-2.5 rounded-lg font-semibold hover:opacity-90'
 
   function finish(r) {
@@ -203,7 +206,7 @@ function Daily({ data }) {
   const date = today()
   const key = `acakkata-v7-${date}`
   const words = useMemo(() => pick(data, `acak-${date}`), [data, date])
-  return <Game data={data} words={words} initial={load(key) || []} onChange={(r) => save(key, r)} label={date} />
+  return <Game data={data} words={words} initial={load(key) || []} onChange={(r) => save(key, r)} date={date} label={date} />
 }
 
 function Practice({ data }) {
@@ -243,7 +246,7 @@ export default function AcakKata() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="🔤 AcakKata" />
+      <AppHeader help={help} title="🔤 AcakKata"><StatsButton id="acakkata" max={TOTAL} note={`Score = words found, out of ${TOTAL}.`} /></AppHeader>
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8">
         <div className="flex justify-end mb-6">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">

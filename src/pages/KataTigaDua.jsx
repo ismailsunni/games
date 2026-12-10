@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import AppHeader from '../components/AppHeader'
+import StatsButton from '../components/Stats'
+import { useRecord } from '../utils/stats'
 
 const BOARDS = 32
 const MAX = 37
@@ -111,7 +113,7 @@ function ShareButton({ label, answers, solvedAt, used, won, time }) {
   )
 }
 
-function Game({ words, pool, answers, initial = {}, onChange, onRestart, label, settings }) {
+function Game({ words, pool, answers, initial = {}, onChange, date = null, onRestart, label, settings }) {
   const [guesses, setGuesses] = useState(initial.guesses || [])
   const [times, setTimes] = useState({ start: initial.start ?? null, end: initial.end ?? null })
   const [input, setInput] = useState('')
@@ -125,6 +127,7 @@ function Game({ words, pool, answers, initial = {}, onChange, onRestart, label, 
   const solved = solvedAt.filter((s) => s >= 0).length
   const won = solved === BOARDS
   const over = won || guesses.length >= MAX
+  useRecord('katatigadua', date, over, solved)
   const open = answers.map((_, b) => b).filter((b) => solvedAt[b] < 0)
 
   const cands = useMemo(() => settings.assist && answers.map((a, b) => {
@@ -272,7 +275,7 @@ function Daily({ data, settings }) {
   const saved = load(key)
   return (
     <Game words={data.valid} pool={data.answers} answers={answers} initial={Array.isArray(saved) ? { guesses: saved } : saved || {}}
-      onChange={(s) => save(key, s)} label={date} settings={settings} />
+      onChange={(s) => save(key, s)} date={date} label={date} settings={settings} />
   )
 }
 
@@ -308,7 +311,7 @@ export default function KataTigaDua() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="🇮🇩 KataTigaDua" />
+      <AppHeader help={help} title="🇮🇩 KataTigaDua"><StatsButton id="katatigadua" max={BOARDS} note={`Score = words solved, out of ${BOARDS}.`} /></AppHeader>
       <main className="max-w-5xl mx-auto px-4 pt-4">
         <div className="flex justify-end mb-3">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">

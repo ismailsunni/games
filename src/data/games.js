@@ -11,6 +11,17 @@ export const games = [
     daily: true,
   },
   {
+    id: 'silangkata',
+    name: 'SilangKata',
+    description: 'A crossword of Indonesian kata dasar with scrambled letters. Swap tiles to fix it before you run out of swaps. Daily and practice modes.',
+    emoji: '🧩',
+    href: '/games/silangkata',
+    category: 'Word',
+    tile: 'from-orange-300 to-red-500',
+    badge: 'New',
+    daily: true,
+  },
+  {
     id: 'tapnusantara',
     name: 'TapNusantara',
     description: 'Tap where each Indonesian kabupaten/kota is on the map. 5 places a day, up to 100 points each. Plus a Learn mode to explore them all.',

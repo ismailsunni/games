@@ -54,7 +54,7 @@ Routes: `/` (GameList), `/tictactoe`, `/tictactoe3d`, `/ginrummy`
    ```js
    { id: 'mygame', name: 'My Game', description: '...', emoji: '🎲', href: '/games/mygame', category: 'Puzzle', tile: 'from-sky-400 to-indigo-600' }
    ```
-4. Page shell: `<header className="app-header px-4 py-3 flex items-center gap-3">` with `<HomeLink />` (`src/components/HomeLink.jsx`) as the way home; `back-link` (in `src/index.css`) is for going back to a parent screen. Pass the rules as `help={...}` to `AppHeader`: it adds a ❓ button that opens a "How to play" sheet (auto-opens on the first visit to each game).
+4. Page shell: `<header className="app-header px-4 py-3 flex items-center gap-3">` with `<HomeLink />` (`src/components/HomeLink.jsx`) as the way home; `back-link` (in `src/index.css`) is for going back to a parent screen. Pass the rules as `help={...}` to `AppHeader`: it adds a ❓ button that opens a "How to play" sheet (auto-opens on the first visit to each game). For stats, call `useRecord(id, date, over, score)` (`src/utils/stats.js`, date = null for practice, score = null for a loss) and put `<StatsButton id=... />` (`src/components/Stats.jsx`) in the header.
 
 ## AI (Tic-Tac-Toe)
 
