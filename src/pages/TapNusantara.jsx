@@ -97,11 +97,12 @@ const pinStyle = (color, label) => new Style({
   image: new CircleStyle({ radius: 7, fill: new Fill({ color }), stroke: new Stroke({ color: '#fff', width: 2 }) }),
   text: label && new Text({ text: label, offsetY: -16, font: 'bold 12px Inter, sans-serif', fill: new Fill({ color: '#111' }), stroke: new Stroke({ color: '#fff', width: 3 }) }),
 })
-const areaStyle = (label) => new Style({
-  fill: new Fill({ color: 'rgba(239, 68, 68, 0.25)' }),
-  stroke: new Stroke({ color: '#ef4444', width: 2 }),
+const areaStyle = new Style({ fill: new Fill({ color: 'rgba(239, 68, 68, 0.25)' }), stroke: new Stroke({ color: '#ef4444', width: 2 }) })
+const labelStyle = (label) => new Style({
   text: new Text({ text: label, overflow: true, font: 'bold 12px Inter, sans-serif', fill: new Fill({ color: '#111' }), stroke: new Stroke({ color: '#fff', width: 3 }) }),
 })
+// One label per area, on its largest island (a MultiPolygon's own text would repeat on every part).
+const labelAt = (mp) => mp.getPolygons().reduce((a, b) => (b.getArea() > a.getArea() ? b : a)).getInteriorPoint().getCoordinates().slice(0, 2)
 const lineStyle = new Style({ stroke: new Stroke({ color: '#fff', width: 2, lineDash: [6, 6] }) })
 
 function useMap(ref, onTap) {
@@ -159,8 +160,9 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
     const ext = createEmpty()
     for (const [a, r] of shown) {
       if (!r || !shapes) continue
-      const area = new Feature(new MultiPolygon(shapes[a.i]).transform('EPSG:4326', 'EPSG:3857')); area.setStyle(areaStyle(a.name))
-      source.addFeature(area)
+      const area = new Feature(new MultiPolygon(shapes[a.i]).transform('EPSG:4326', 'EPSG:3857')); area.setStyle(areaStyle)
+      const name = new Feature(new Point(labelAt(area.getGeometry()))); name.setStyle(labelStyle(a.name))
+      source.addFeatures([area, name])
       extend(ext, area.getGeometry().getExtent())
       if (!r.guess) continue
       const g = fromLonLat(r.guess)
@@ -176,7 +178,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
       const p = new Feature(new Point(fromLonLat(pin))); p.setStyle(pinStyle('#3b82f6'))
       source.addFeature(p)
     }
-    if (!isEmpty(ext)) view.fit(ext, { padding: [60, 40, 60, 40], maxZoom: 8, duration: 500 })
+    if (!isEmpty(ext)) view.fit(ext, { padding: [60, 40, done ? 200 : 140, 40], maxZoom: 8, duration: 500 })
   }, [map, shapes, answers, rounds, cur, pin, revealed, done])
 
   function confirm(p) {
@@ -236,7 +238,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
     <>
       <div className="flex items-center justify-between gap-3 mb-2">
         {done ? (
-          <p className="font-display text-xl font-bold text-ink">Total {total}<span className="text-ink/40 text-base">/{ROUNDS * 100}</span></p>
+          <p className="font-display text-xl font-bold text-ink">🏁 Results</p>
         ) : (
           <div>
             <p className="text-xs text-ink/50">Round {cur + 1}/{ROUNDS}{revealed && ` · ${a.province}`}</p>
@@ -260,9 +262,19 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
         />
         {ring && <div className="pointer-events-none absolute w-16 h-16 rounded-full border-4 border-white bg-accent/40 animate-hold" style={{ left: ring[0], top: ring[1] }} />}
         {playing && <Countdown key={cur} secs={TIME} onEnd={() => confirm(pin)} className="absolute top-2 right-2 shadow-md" />}
-        {!done && (
-          <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-between gap-2 bg-surface/90 backdrop-blur rounded-lg px-3 py-2 shadow-md">
-            {revealed ? (
+        <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-between gap-2 bg-surface/90 backdrop-blur rounded-lg px-3 py-2 shadow-md">
+            {done ? (
+              <>
+                <ul className="basis-full text-sm text-ink/70 max-h-32 overflow-y-auto">
+                  {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className="text-ink">{rounds[i].score}</b></li>)}
+                </ul>
+                <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-ink/40 text-sm">/{ROUNDS * 100}</span></p>
+                <div className="flex gap-2">
+                  <button onClick={share} className={btn}>{copied ? '✅ Copied!' : '📤 Share'}</button>
+                  {onRestart && <button onClick={onRestart} className="border border-ink/20 bg-surface px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">New game</button>}
+                </div>
+              </>
+            ) : revealed ? (
               <>
                 {fact && (
                   <p className="basis-full text-xs text-ink/70 line-clamp-3">
@@ -278,21 +290,8 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
                 <button onClick={() => confirm(pin)} disabled={!pin || !shapes} className={btn}>Confirm</button>
               </>
             )}
-          </div>
-        )}
-      </div>
-
-      {done && (
-        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-          <ul className="text-sm text-ink/70">
-            {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className="text-ink">{rounds[i].score}</b></li>)}
-          </ul>
-          <div className="flex gap-2">
-            <button onClick={share} className={btn}>{copied ? '✅ Copied!' : '📤 Share'}</button>
-            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">New game</button>}
-          </div>
         </div>
-      )}
+      </div>
     </>
   )
 }
