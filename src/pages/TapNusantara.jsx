@@ -298,7 +298,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
 
 function Daily() {
   const date = today()
-  const key = `tapnusantara-${date}`
+  const key = `tapnusantara-v2-${date}`
   const answers = useMemo(() => pick(`tap-${date}`), [date])
   return <Game answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} label={date} />
 }
@@ -310,6 +310,7 @@ function Practice() {
 }
 
 // Learn mode: every kab/kota on the map, searchable, with a fact for whatever you pick.
+const STEP_MS = 8000 // auto-play: time on each tour stop
 const PROVINCES = [...new Set(places.map((p) => p[1]))].sort()
 const baseArea = new Style({ fill: new Fill({ color: 'rgba(255, 255, 255, 0.04)' }), stroke: new Stroke({ color: 'rgba(255, 255, 255, 0.55)', width: 1 }) })
 const provArea = new Style({ fill: new Fill({ color: 'rgba(250, 204, 21, 0.18)' }), stroke: new Stroke({ color: '#facc15', width: 1.5 }) })
@@ -332,6 +333,12 @@ function Explore() {
     go({ list: [...s], k: 0 })
   }
   const touring = tour && sel?.i === tour.list[tour.k]
+  const [auto, setAuto] = useState(false)
+  useEffect(() => {
+    if (!auto || !touring || tour.k + 1 >= tour.list.length) return
+    const t = setTimeout(() => go({ ...tour, k: tour.k + 1 }), STEP_MS)
+    return () => clearTimeout(t)
+  }, [auto, touring, tour])
   const map = useMap(mapRef, (p) => {
     const i = shapes?.findIndex((mp) => locate(p, mp).km === 0)
     if (i >= 0) setSel({ i, prov: places[i][1], tap: true }) // tapped: highlight without moving the map
@@ -409,10 +416,18 @@ function Explore() {
                   💡 {fact} <a href={`https://id.wikipedia.org/wiki/${encodeURIComponent(wikiTitle(name))}`} target="_blank" rel="noreferrer" className="underline hover:text-accent">Wikipedia</a>
                 </p>
               )}
+              {touring && auto && tour.k + 1 < tour.list.length && (
+                <div className="mt-2 h-1 rounded-full bg-ink/10 overflow-hidden">
+                  <div key={tour.k} className="h-full bg-accent" style={{ animation: `tour-grow ${STEP_MS}ms linear` }} />
+                </div>
+              )}
               {touring && (
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <button onClick={() => go({ ...tour, k: tour.k - 1 })} disabled={!tour.k} className="rounded-lg border border-ink/20 px-4 py-2 font-semibold text-ink disabled:opacity-40">←</button>
-                  <span className="text-xs text-ink/60">🎲 {tour.k + 1}/{tour.list.length}</span>
+                  <button onClick={() => setAuto(!auto)} title={auto ? 'Pause' : 'Auto-play'} className="flex items-center gap-2 rounded-lg border border-ink/20 px-3 py-2 text-ink">
+                    <span className="w-4">{auto ? '⏸' : '▶'}</span>
+                    <span className="text-xs text-ink/60">{tour.k + 1}/{tour.list.length}</span>
+                  </button>
                   {tour.k + 1 < tour.list.length
                     ? <button onClick={() => go({ ...tour, k: tour.k + 1 })} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:opacity-90">Next →</button>
                     : <button onClick={startTour} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:opacity-90">New tour 🎲</button>}
@@ -438,8 +453,9 @@ const help = (
       <li>Tap to drop a pin, tap again to move it, hold to confirm.</li>
       <li>Up to 100 points per place: inside the border scores full, the further away the fewer.</li>
       <li>After each round you get a fun fact from Wikipedia.</li>
-      <li><b>Learn</b>: explore every kab/kota on the map, search a province or place, and tap one for its fun fact. 🎲 Tour visits 10 random places.</li>
+      <li><b>Learn</b>: explore every kab/kota on the map, search a province or place, and tap one for its fun fact. 🎲 Tour visits 10 random places; ▶ plays it on its own.</li>
     </ul>
+    <p className="text-ink/50">Inspired by <a href="https://maptap.gg" target="_blank" rel="noreferrer" className="underline hover:text-accent">maptap.gg</a>.</p>
   </>
 )
 

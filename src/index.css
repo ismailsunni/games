@@ -87,3 +87,5 @@
 .dark .text-orange-700 { color: rgb(253 186 116); }
 .dark .text-amber-900 { color: rgb(253 230 138); }
 .dark .backdrop-blur-sm.bg-ink\/40, .dark .backdrop-blur-sm.bg-ink\/50 { background-color: rgb(0 0 0 / 0.6); }
+
+@keyframes tour-grow { from { width: 0 } to { width: 100% } }
