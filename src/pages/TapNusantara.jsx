@@ -17,6 +17,7 @@ import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
 import places from '../data/wilayah.json'
 import Countdown from '../components/Countdown'
 import AppHeader from '../components/AppHeader'
+import Sheet from '../components/Sheet'
 
 const ROUNDS = 5
 const TIME = 30
@@ -139,7 +140,7 @@ function useMap(ref, onTap) {
   return api
 }
 
-function Game({ answers, initial = [], onChange, onRestart, label }) {
+function Game({ answers, initial = [], onChange, onFinish, onRestart, label }) {
   const mapRef = useRef(null)
   const [rounds, setRounds] = useState(initial)
   const [cur, setCur] = useState(Math.min(initial.length, ROUNDS))
@@ -196,6 +197,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
     setRounds(next)
     setPin(null)
     onChange?.(next)
+    if (next.length === ROUNDS) onFinish(next.reduce((s, r) => s + r.score, 0))
   }
 
   // Press and hold on the map to drop the pin and confirm in one go.
@@ -300,17 +302,77 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
   )
 }
 
+// Finished games, kept in this browser: { daily: { [date]: total }, practice: [total, …] }
+const STATS = 'tapnusantara-stats'
+const loadStats = () => ({ daily: {}, practice: [], ...load(STATS) })
+function record(date, total) {
+  const s = loadStats()
+  if (date) s.daily[date] = total
+  else s.practice.push(total)
+  save(STATS, s)
+}
+function streak(daily) {
+  const d = new Date()
+  if (!(today() in daily)) d.setDate(d.getDate() - 1)
+  let n = 0
+  for (; d.toLocaleDateString('en-CA') in daily; d.setDate(d.getDate() - 1)) n++
+  return n
+}
+
+function StatBlock({ title, totals, extra = [] }) {
+  const avg = totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length) : 0
+  const cells = [['Played', totals.length], ['Average', avg], ['Best', totals.length ? Math.max(...totals) : 0], ...extra]
+  const last = totals.slice(-14)
+  return (
+    <section>
+      <h3>{title}</h3>
+      <div className="mt-1 grid gap-2 text-center" style={{ gridTemplateColumns: `repeat(${cells.length}, 1fr)` }}>
+        {cells.map(([k, v]) => (
+          <div key={k} className="rounded-lg bg-surface py-2">
+            <p className="font-display text-xl font-bold text-ink tabular-nums">{v}</p>
+            <p className="text-xs text-ink/50">{k}</p>
+          </div>
+        ))}
+      </div>
+      {last.length > 0 && (
+        <div className="mt-2 flex h-16 items-end gap-1">
+          {last.map((t, i) => <div key={i} title={t} className={`flex-1 max-w-6 rounded-t ${tint(t / ROUNDS)}`} style={{ height: `${Math.max(4, t / ROUNDS)}%` }} />)}
+        </div>
+      )}
+      {last.length > 0 && <p className="text-xs text-ink/40">Last {last.length} games</p>}
+    </section>
+  )
+}
+
+function StatsButton() {
+  const [stats, setStats] = useState(null)
+  const days = stats && Object.keys(stats.daily).sort()
+  return (
+    <>
+      <button onClick={() => setStats(loadStats())} title="Stats" aria-label="Stats"
+        className="shrink-0 w-9 h-9 rounded-full border border-ink/15 text-ink/70 hover:border-accent">📊</button>
+      {stats && (
+        <Sheet title="📊 Your stats" onClose={() => setStats(null)}>
+          <StatBlock title="📅 Daily" totals={days.map((d) => stats.daily[d])} extra={[['Streak', streak(stats.daily)]]} />
+          <StatBlock title="🎯 Practice" totals={stats.practice} />
+          <p className="text-xs text-ink/50">Scores out of {ROUNDS * 100}. Saved in this browser only.</p>
+        </Sheet>
+      )}
+    </>
+  )
+}
+
 function Daily() {
   const date = today()
   const key = `tapnusantara-v2-${date}`
   const answers = useMemo(() => pick(`tap-${date}`), [date])
-  return <Game answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} label={date} />
+  return <Game answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} onFinish={(t) => record(date, t)} label={date} />
 }
 
 function Practice() {
   const [seed, setSeed] = useState(() => String(Math.random()))
   const answers = useMemo(() => pick(seed), [seed])
-  return <Game key={seed} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(practice)" />
+  return <Game key={seed} answers={answers} onFinish={(t) => record(null, t)} onRestart={() => setSeed(String(Math.random()))} label="(practice)" />
 }
 
 // Learn mode: every kab/kota on the map, searchable, with a fact for whatever you pick.
@@ -493,7 +555,7 @@ export default function TapNusantara() {
   const [mode, setMode] = useState('daily')
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="📍 TapNusantara" />
+      <AppHeader help={help} title="📍 TapNusantara"><StatsButton /></AppHeader>
       <main className="max-w-5xl mx-auto px-4 pt-4">
         <div className="flex justify-end mb-3">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
