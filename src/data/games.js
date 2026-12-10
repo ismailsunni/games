@@ -2,7 +2,7 @@ export const games = [
   {
     id: 'acakkata',
     name: 'AcakKata',
-    description: 'Unscramble 8 Indonesian kata dasar, from 4 letters up to 11+. 30 seconds each, with a shuffle and a first-letter hint. Daily and practice modes.',
+    description: 'Susun 8 kata dasar dari huruf acak, dari 4 huruf sampai 11+. 30 detik per kata, ada acak ulang dan petunjuk huruf pertama. Mode harian dan latihan.',
     emoji: '🔤',
     href: '/games/acakkata',
     category: 'Word',
@@ -13,7 +13,7 @@ export const games = [
   {
     id: 'silangkata',
     name: 'SilangKata',
-    description: 'A crossword of Indonesian kata dasar with scrambled letters. Swap tiles to fix it before you run out of swaps. Daily and practice modes.',
+    description: 'Teka-teki silang kata dasar dengan huruf teracak. Tukar ubin untuk merapikannya sebelum jatah tukar habis. Mode harian dan latihan.',
     emoji: '🧩',
     href: '/games/silangkata',
     category: 'Word',
@@ -24,7 +24,7 @@ export const games = [
   {
     id: 'tapnusantara',
     name: 'TapNusantara',
-    description: 'Tap where each Indonesian kabupaten/kota is on the map. 5 places a day, up to 100 points each. Plus a Learn mode to explore them all.',
+    description: 'Ketuk letak kabupaten/kota Indonesia di peta. 5 tempat sehari, maksimal 100 poin per tempat. Plus mode Belajar untuk menjelajahi semuanya.',
     emoji: '📍',
     href: '/games/tapnusantara',
     category: 'Geography',
@@ -35,7 +35,7 @@ export const games = [
   {
     id: 'semantika',
     name: 'Semantika',
-    description: 'Guess the secret Indonesian word by meaning. Each guess shows how semantically close it is. Daily and practice modes.',
+    description: 'Tebak kata rahasia lewat maknanya. Setiap tebakan menunjukkan seberapa dekat artinya. Mode harian dan latihan.',
     emoji: '🧠',
     href: '/games/semantika',
     category: 'Word',
@@ -46,7 +46,7 @@ export const games = [
   {
     id: 'katatigadua',
     name: 'KataTigaDua',
-    description: 'Wordle ×32 in Bahasa Indonesia. Solve 32 five-letter words at once with 37 guesses. Daily and practice modes.',
+    description: 'Wordle ×32 dalam Bahasa Indonesia. Pecahkan 32 kata lima huruf sekaligus dalam 37 tebakan. Mode harian dan latihan.',
     emoji: '🇮🇩',
     href: '/games/katatigadua',
     category: 'Word',

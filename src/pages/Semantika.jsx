@@ -8,8 +8,8 @@ const DIM = 128
 const TOP = 1000
 const ANSWERS = answerText.split(' ')
 const SORTS = {
-  sim: ['Similarity', (a, b) => a.sim - b.sim],
-  order: ['Guess order', (a, b) => a.n - b.n],
+  sim: ['Kemiripan', (a, b) => a.sim - b.sim],
+  order: ['Urutan tebakan', (a, b) => a.n - b.n],
   alpha: ['A–Z', (a, b) => a.word.localeCompare(b.word)],
 }
 
@@ -60,8 +60,8 @@ function target({ words, vec, norm, index }, answer) {
 }
 
 function Closeness({ g }) {
-  if (g.word === g.answer) return <span className="font-semibold text-emerald-600">🎯 Found!</span>
-  if (!g.rank) return <span className="text-ink/40">{g.sim > 0 ? '😐 tepid' : '🥶 cold'}</span>
+  if (g.word === g.answer) return <span className="font-semibold text-emerald-600">🎯 Ketemu!</span>
+  if (!g.rank) return <span className="text-ink/40">{g.sim > 0 ? '😐 hangat-hangat kuku' : '🥶 dingin'}</span>
   return (
     <div className="flex items-center gap-2">
       <div className="h-2 flex-1 rounded-full bg-ink/10 overflow-hidden">
@@ -88,9 +88,9 @@ function ShareButton({ label, guesses, hints, won }) {
   const firstAt = (pred) => guesses.findIndex(pred) + 1 || '–'
   const text = [
     `🧠 Semantika ${label}`,
-    (won ? `Found it in ${guesses.length} guesses` : `Gave up after ${guesses.length} guesses`) + (hints ? ` (${hints} hint${hints > 1 ? 's' : ''})` : ''),
-    `First guess: ${guesses[0]?.sim.toFixed(2) ?? '–'}`,
-    `Top 1000 at guess #${firstAt((g) => g.rank)} · top 10 at #${firstAt((g) => g.rank > TOP - 10)}`,
+    (won ? `Ketemu dalam ${guesses.length} tebakan` : `Menyerah setelah ${guesses.length} tebakan`) + (hints ? ` (${hints} petunjuk)` : ''),
+    `Tebakan pertama: ${guesses[0]?.sim.toFixed(2) ?? '–'}`,
+    `Masuk 1000 teratas di tebakan #${firstAt((g) => g.rank)} · 10 teratas di #${firstAt((g) => g.rank > TOP - 10)}`,
     `${location.origin}/games/semantika`,
   ].join('\n')
   const share = async () => {
@@ -103,7 +103,7 @@ function ShareButton({ label, guesses, hints, won }) {
   }
   return (
     <button onClick={share} className="bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90">
-      {copied ? '✅ Copied!' : '📤 Share result'}
+      {copied ? '✅ Tersalin!' : '📤 Bagikan hasil'}
     </button>
   )
 }
@@ -140,8 +140,8 @@ function Game({ model, answer, initial, onChange, date = null, onRestart, label 
     const word = input.trim().toLowerCase()
     setInput('')
     if (!word) return
-    if (!model.index.has(word)) return setMsg(`“${word}” isn't in the word list`)
-    if (state.words.includes(word)) return setMsg(`Already guessed “${word}”`)
+    if (!model.index.has(word)) return setMsg(`“${word}” tidak ada di daftar kata`)
+    if (state.words.includes(word)) return setMsg(`“${word}” sudah ditebak`)
     setMsg('')
     update({ ...state, words: [...state.words, word] })
   }
@@ -149,19 +149,19 @@ function Game({ model, answer, initial, onChange, date = null, onRestart, label 
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink/60">
-        Nearest word scores <b className="text-ink">{t.marks[0].toFixed(2)}</b>, the 10th nearest{' '}
-        <b className="text-ink">{t.marks[1].toFixed(2)}</b>, the 1000th <b className="text-ink">{t.marks[2].toFixed(2)}</b>.
+        Kata terdekat skornya <b className="text-ink">{t.marks[0].toFixed(2)}</b>, terdekat ke-10{' '}
+        <b className="text-ink">{t.marks[1].toFixed(2)}</b>, ke-1000 <b className="text-ink">{t.marks[2].toFixed(2)}</b>.
       </p>
 
       {over ? (
         <div className="rounded-2xl border border-ink/10 bg-surface p-4 space-y-3 text-center">
           <p className="font-display text-xl font-bold text-ink">
-            {won ? `🎉 “${answer}” in ${guesses.length} guesses!` : `The word was “${answer}”`}
+            {won ? `🎉 “${answer}” dalam ${guesses.length} tebakan!` : `Jawabannya “${answer}”`}
           </p>
-          <p className="text-sm text-ink/60">Nearest words: {t.nearest.join(', ')}</p>
+          <p className="text-sm text-ink/60">Kata terdekat: {t.nearest.join(', ')}</p>
           <div className="flex justify-center gap-2">
             <ShareButton label={label} guesses={guesses} hints={state.hints.length} won={won} />
-            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">New word</button>}
+            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Kata baru</button>}
           </div>
         </div>
       ) : (
@@ -175,7 +175,7 @@ function Game({ model, answer, initial, onChange, date = null, onRestart, label 
             autoComplete="off"
             className="flex-1 min-w-0 rounded-lg border border-ink/15 bg-surface px-4 py-2.5 text-ink outline-none focus:border-accent"
           />
-          <button className="bg-accent text-white px-4 rounded-lg font-semibold hover:opacity-90">Guess</button>
+          <button className="bg-accent text-white px-4 rounded-lg font-semibold hover:opacity-90">Tebak</button>
         </form>
       )}
       {msg && <p className="text-sm text-rose-500">{msg}</p>}
@@ -185,9 +185,9 @@ function Game({ model, answer, initial, onChange, date = null, onRestart, label 
           <thead>
             <tr className="text-left text-xs uppercase tracking-wider text-ink/40">
               <th className="pb-1 pr-2 font-semibold">#</th>
-              <th className="pb-1 pr-2 font-semibold">Word</th>
-              <th className="pb-1 pr-3 font-semibold text-right">Similarity</th>
-              <th className="pb-1 font-semibold">Closeness</th>
+              <th className="pb-1 pr-2 font-semibold">Kata</th>
+              <th className="pb-1 pr-3 font-semibold text-right">Kemiripan</th>
+              <th className="pb-1 font-semibold">Kedekatan</th>
             </tr>
           </thead>
           <tbody>
@@ -195,7 +195,7 @@ function Game({ model, answer, initial, onChange, date = null, onRestart, label 
             {guesses.length > 1 && (
               <tr>
                 <td colSpan={4} className="pt-3 pb-1 border-t border-ink/15 text-xs text-ink/40">
-                  Sort:
+                  Urutkan:
                   {Object.entries(SORTS).map(([k, [name]]) => (
                     <button
                       key={k}
@@ -220,10 +220,10 @@ function Game({ model, answer, initial, onChange, date = null, onRestart, label 
             disabled={!hintWord}
             className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent disabled:opacity-40"
           >
-            💡 Hint
+            💡 Petunjuk
           </button>
           {guesses.length > 0 && (
-            <button onClick={() => update({ ...state, gaveUp: true })} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Give up</button>
+            <button onClick={() => update({ ...state, gaveUp: true })} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Menyerah</button>
           )}
         </div>
       )}
@@ -240,18 +240,20 @@ function Daily({ model }) {
 function Practice({ model }) {
   const pick = () => ANSWERS[Math.floor(Math.random() * ANSWERS.length)]
   const [answer, setAnswer] = useState(pick)
-  return <Game key={answer} model={model} answer={answer} onRestart={() => setAnswer(pick())} label="(practice)" />
+  return <Game key={answer} model={model} answer={answer} onRestart={() => setAnswer(pick())} label="(latihan)" />
 }
+
+const MODES = { daily: 'Harian', practice: 'Latihan', learn: 'Belajar' }
 
 const help = (
   <>
-    <p>Guess the secret Indonesian word. Each guess shows how close its <i>meaning</i> is, not its spelling.</p>
+    <p>Tebak kata rahasia. Setiap tebakan menunjukkan seberapa dekat <i>maknanya</i>, bukan ejaannya.</p>
     <ul>
-      <li>Words among the 1000 closest get a rank: 1000/1000 is the nearest.</li>
-      <li>Further away shows 😐 tepid or 🥶 cold.</li>
-      <li>Stuck? Ask for a hint word.</li>
+      <li>Kata yang masuk 1000 terdekat dapat peringkat: 1000/1000 paling dekat.</li>
+      <li>Yang lebih jauh ditandai 😐 hangat-hangat kuku atau 🥶 dingin.</li>
+      <li>Buntu? Minta kata petunjuk.</li>
     </ul>
-    <p>Daily is the same word for everyone today; Practice is unlimited.</p>
+    <p>Harian: kata yang sama untuk semua orang hari ini. Latihan: sepuasnya.</p>
   </>
 )
 
@@ -263,19 +265,19 @@ export default function Semantika() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="🧠 Semantika"><StatsButton id="semantika" low canFail note="Score = guesses to find the word (fewer is better); giving up counts as a loss." /></AppHeader>
+      <AppHeader help={help} lang="id" title="🧠 Semantika"><StatsButton id="semantika" low canFail note="Skor = jumlah tebakan sampai ketemu (makin sedikit makin baik); menyerah dihitung kalah." /></AppHeader>
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8 space-y-4">
         <div className="flex justify-end">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
+              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{MODES[m]}</button>
             ))}
           </div>
         </div>
-        {!model ? <p className="text-ink/50 py-16 text-center">Loading word meanings…</p>
+        {!model ? <p className="text-ink/50 py-16 text-center">Memuat makna kata…</p>
           : mode === 'daily' ? <Daily model={model} /> : <Practice model={model} />}
         <p className="pt-6 text-center text-xs text-ink/40">
-          Word vectors:{' '}
+          Vektor kata:{' '}
           <a href="https://fasttext.cc/docs/en/crawl-vectors.html" className="underline hover:text-accent">fastText cc.id.300</a> (CC BY-SA 3.0)
           {' '}· Kata dari KBBI (Badan Bahasa, Kemendikbudristek) via{' '}
           <a href="https://github.com/damzaky/kumpulan-kata-bahasa-indonesia-KBBI" className="underline hover:text-accent">damzaky/kumpulan-kata-bahasa-indonesia-KBBI</a>

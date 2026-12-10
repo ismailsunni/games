@@ -156,7 +156,7 @@ function Game({ puzzle, storageKey, date = null, label, onRestart }) {
 
   async function share() {
     const rows = Array.from({ length: SIZE }, (_, r) => colors.slice(r * SIZE, r * SIZE + SIZE).map((c) => EMOJI[c] ?? '⬛').join(''))
-    const result = won ? `${'⭐'.repeat(Math.min(SPARE, left)) || '✅'} ${left} swaps to spare` : '💥 Out of swaps'
+    const result = won ? `${'⭐'.repeat(Math.min(SPARE, left)) || '✅'} sisa ${left} tukar` : '💥 Jatah tukar habis'
     const text = `🧩 SilangKata ${label}\n${result}\n${rows.join('\n')}\n${location.origin}/games/silangkata`
     try {
       if (navigator.share) return await navigator.share({ text })
@@ -170,8 +170,8 @@ function Game({ puzzle, storageKey, date = null, label, onRestart }) {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-ink/60" aria-live="polite">
-        {left >= 0 ? <><b className="text-ink tabular-nums">{left}</b> {left === 1 ? 'swap' : 'swaps'} left</> : <><b className="text-red-600 tabular-nums">{-left}</b> over · counted as a loss</>}
-        {over && hidden && <> · <button onClick={() => setHidden(false)} className="text-accent hover:underline">See result</button></>}
+        {left >= 0 ? <>sisa <b className="text-ink tabular-nums">{left}</b> tukar</> : <>lebih <b className="text-red-600 tabular-nums">{-left}</b> tukar · dihitung kalah</>}
+        {over && hidden && <> · <button onClick={() => setHidden(false)} className="text-accent hover:underline">Lihat hasil</button></>}
       </p>
       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${SIZE}, minmax(0, 1fr))` }}>
         {grid.map((l, i) => l ? (
@@ -182,17 +182,17 @@ function Game({ puzzle, storageKey, date = null, label, onRestart }) {
         ) : <span key={i} className="w-11 h-11 sm:w-14 sm:h-14" />)}
       </div>
       {over && !hidden && (
-        <Sheet title={won ? `🎉 Solved, ${left} ${left === 1 ? 'swap' : 'swaps'} to spare!` : solved ? '🧩 Solved, but over the limit' : '💥 Out of swaps!'} onClose={() => setHidden(true)}>
-          <p>The words (tap to look them up in KBBI):</p>
+        <Sheet title={won ? `🎉 Beres, sisa ${left} tukar!` : solved ? '🧩 Beres, tapi lewat batas' : '💥 Jatah tukar habis!'} done="Tutup" onClose={() => setHidden(true)}>
+          <p>Kata-katanya (ketuk untuk melihat di KBBI):</p>
           <ul className="!list-none !pl-0 flex flex-wrap gap-2">
             {puzzle.words.map(({ word }) => (
               <li key={word}><a href={`https://kbbi.kemendikdasmen.go.id/entri/${word}`} target="_blank" rel="noreferrer" className="inline-block rounded-full border border-ink/20 px-3 py-1 font-semibold uppercase text-ink hover:border-accent">{word}</a></li>
             ))}
           </ul>
           <div className="flex gap-2 pt-2">
-            <button onClick={share} className={`${btn} border-2 border-ink/20 text-ink`}>{copied ? '✅ Copied!' : '📤 Share'}</button>
-            {!solved && <button onClick={() => { setState({ ...state, continued: true }); setHidden(true) }} className={`${btn} border-2 border-ink/20 text-ink`}>Keep playing</button>}
-            {onRestart && <button onClick={onRestart} className={`${btn} bg-ink text-paper`}>New puzzle</button>}
+            <button onClick={share} className={`${btn} border-2 border-ink/20 text-ink`}>{copied ? '✅ Tersalin!' : '📤 Bagikan'}</button>
+            {!solved && <button onClick={() => { setState({ ...state, continued: true }); setHidden(true) }} className={`${btn} border-2 border-ink/20 text-ink`}>Lanjut main</button>}
+            {onRestart && <button onClick={onRestart} className={`${btn} bg-ink text-paper`}>Teka-teki baru</button>}
           </div>
         </Sheet>
       )}
@@ -209,17 +209,19 @@ function Daily({ byLen }) {
 function Practice({ byLen }) {
   const [seed, setSeed] = useState(() => String(Math.random()))
   const puzzle = useMemo(() => makePuzzle(byLen, seed), [byLen, seed])
-  return <Game key={seed} puzzle={puzzle} label="(practice)" onRestart={() => setSeed(String(Math.random()))} />
+  return <Game key={seed} puzzle={puzzle} label="(latihan)" onRestart={() => setSeed(String(Math.random()))} />
 }
+
+const MODES = { daily: 'Harian', practice: 'Latihan', learn: 'Belajar' }
 
 const help = (
   <>
-    <p>A small crossword of Indonesian kata dasar, but its letters are scrambled. Tap two tiles to swap them, and fix the grid before you run out of swaps.</p>
+    <p>Teka-teki silang kecil dari kata dasar, tapi hurufnya teracak. Ketuk dua ubin untuk menukarnya, dan rapikan sebelum jatah tukar habis.</p>
     <ul>
-      <li>🟩 right spot (locked) · 🟨 belongs elsewhere in a word through this tile · ⬜ belongs in another word</li>
-      <li>You get the swaps a good solver needs, plus {SPARE} spare. Spare swaps left = ⭐.</li>
+      <li>🟩 posisi benar (terkunci) · 🟨 milik posisi lain di kata yang melewati ubin ini · ⬜ milik kata lain</li>
+      <li>Jatah tukar = jumlah minimum yang dibutuhkan + {SPARE} cadangan. Sisa cadangan = ⭐.</li>
     </ul>
-    <p className="text-ink/50">Inspired by <a href="https://crosswordle.com/" target="_blank" rel="noreferrer" className="underline hover:text-accent">Crosswordle</a>.</p>
+    <p className="text-ink/50">Terinspirasi dari <a href="https://crosswordle.com/" target="_blank" rel="noreferrer" className="underline hover:text-accent">Crosswordle</a>.</p>
   </>
 )
 
@@ -238,12 +240,12 @@ export default function SilangKata() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="🧩 SilangKata"><StatsButton id="silangkata" max={SPARE} canFail note={`Score = spare swaps left (0–${SPARE}); running out is a loss.`} /></AppHeader>
+      <AppHeader help={help} lang="id" title="🧩 SilangKata"><StatsButton id="silangkata" max={SPARE} canFail note={`Skor = sisa tukar cadangan (0–${SPARE}); kehabisan jatah dihitung kalah.`} /></AppHeader>
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8">
         <div className="flex justify-end mb-4">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
+              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{MODES[m]}</button>
             ))}
           </div>
         </div>

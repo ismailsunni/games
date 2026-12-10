@@ -178,7 +178,7 @@ function Game({ data, words, initial = [], onChange, date = null, onRestart, lab
         <>
           <p className="font-display text-3xl font-bold text-ink">{found}<span className="text-ink/40 text-xl">/{TOTAL}</span></p>
           <div className="flex gap-2">
-            <button onClick={share} className={btn}>{copied ? '✅ Copied!' : '📤 Share'}</button>
+            <button onClick={share} className={btn}>{copied ? '✅ Tersalin!' : '📤 Bagikan'}</button>
             {onRestart && <button onClick={onRestart} className="border border-ink/20 px-5 py-2.5 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button>}
           </div>
           <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1 text-sm text-ink/70">
@@ -212,8 +212,10 @@ function Daily({ data }) {
 function Practice({ data }) {
   const [seed, setSeed] = useState(() => String(Math.random()))
   const words = useMemo(() => pick(data, seed), [data, seed])
-  return <Game key={seed} data={data} words={words} onRestart={() => setSeed(String(Math.random()))} label="(practice)" />
+  return <Game key={seed} data={data} words={words} onRestart={() => setSeed(String(Math.random()))} label="(latihan)" />
 }
+
+const MODES = { daily: 'Harian', practice: 'Latihan', learn: 'Belajar' }
 
 const help = (
   <>
@@ -246,12 +248,12 @@ export default function AcakKata() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="🔤 AcakKata"><StatsButton id="acakkata" max={TOTAL} note={`Score = words found, out of ${TOTAL}.`} /></AppHeader>
+      <AppHeader help={help} lang="id" title="🔤 AcakKata"><StatsButton id="acakkata" max={TOTAL} note={`Skor = kata yang ditemukan, dari ${TOTAL}.`} /></AppHeader>
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8">
         <div className="flex justify-end mb-6">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
+              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{MODES[m]}</button>
             ))}
           </div>
         </div>

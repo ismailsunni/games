@@ -238,17 +238,17 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
   const a = answers[Math.min(cur, ROUNDS - 1)]
   const r = rounds[cur]
   const btn = 'bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 disabled:opacity-40'
-  const dist = (r) => (r.km == null ? "time's up" : r.km ? `${r.km} km${r.prov ? ' · same province' : ''}` : 'inside')
+  const dist = (r) => (r.km == null ? 'waktu habis' : r.km ? `${r.km} km${r.prov ? ' · provinsi benar' : ''}` : 'tepat di dalam')
   const fact = useFact(revealed ? a.name : null)
 
   return (
     <>
       <div className="flex items-center justify-between gap-3 mb-2">
         {done ? (
-          <p className="font-display text-xl font-bold text-ink">🏁 Results</p>
+          <p className="font-display text-xl font-bold text-ink">🏁 Hasil</p>
         ) : (
           <div>
-            <p className="text-xs text-ink/50">Round {cur + 1}/{ROUNDS}{revealed && ` · ${a.province}`}</p>
+            <p className="text-xs text-ink/50">Ronde {cur + 1}/{ROUNDS}{revealed && ` · ${a.province}`}</p>
             <p className="font-display text-xl sm:text-2xl font-bold text-ink">{a.name}</p>
           </div>
         )}
@@ -277,8 +277,8 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
                 </ul>
                 <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-ink/40 text-sm">/{ROUNDS * 100}</span></p>
                 <div className="flex gap-2">
-                  <button onClick={share} className={btn}>{copied ? '✅ Copied!' : '📤 Share'}</button>
-                  {onRestart && <button onClick={onRestart} className="border border-ink/20 bg-surface px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">New game</button>}
+                  <button onClick={share} className={btn}>{copied ? '✅ Tersalin!' : '📤 Bagikan'}</button>
+                  {onRestart && <button onClick={onRestart} className="border border-ink/20 bg-surface px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button>}
                 </div>
               </>
             ) : revealed ? (
@@ -288,13 +288,13 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
                     💡 {fact} <a href={`https://id.wikipedia.org/wiki/${encodeURIComponent(wikiTitle(a.name))}`} target="_blank" rel="noreferrer" className="underline hover:text-accent">Wikipedia</a>
                   </p>
                 )}
-                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Time&apos;s up</b> : r.km ? <><b>{r.km} km</b> away{r.prov && <span className="text-green-600"> · right province ✓</span>}</> : <b>Inside!</b>} · <b>+{r.score}</b></p>
-                <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Next →' : 'See results'}</button>
+                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Waktu habis</b> : r.km ? <><b>{r.km} km</b> meleset{r.prov && <span className="text-green-600"> · provinsi benar ✓</span>}</> : <b>Tepat di dalam!</b>} · <b>+{r.score}</b></p>
+                <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Lanjut →' : 'Lihat hasil'}</button>
               </>
             ) : (
               <>
-                <p className="text-sm text-ink/60">{pin ? 'Tap to move, or hold to confirm.' : 'Tap the map, or hold to confirm.'}</p>
-                <button onClick={() => confirm(pin)} disabled={!pin || !shapes} className={btn}>Confirm</button>
+                <p className="text-sm text-ink/60">{pin ? 'Ketuk untuk memindah, atau tahan untuk mengunci.' : 'Ketuk peta, atau tahan untuk mengunci.'}</p>
+                <button onClick={() => confirm(pin)} disabled={!pin || !shapes} className={btn}>Kunci</button>
               </>
             )}
         </div>
@@ -313,7 +313,7 @@ function Daily() {
 function Practice() {
   const [seed, setSeed] = useState(() => String(Math.random()))
   const answers = useMemo(() => pick(seed), [seed])
-  return <Game key={seed} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(practice)" />
+  return <Game key={seed} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(latihan)" />
 }
 
 // Learn mode: every kab/kota on the map, searchable, with a fact for whatever you pick.
@@ -417,7 +417,7 @@ function Explore() {
       <div className="relative mb-2 flex gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Cari provinsi atau kab/kota…"
           className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-surface px-3 py-2 text-ink outline-none focus:border-accent" />
-        <button onClick={startTour} disabled={!shapes} title="Visit 10 random kab/kota" className="shrink-0 rounded-lg bg-accent px-3 font-semibold text-white hover:opacity-90 disabled:opacity-40">🎲 Tour</button>
+        <button onClick={startTour} disabled={!shapes} title="Kunjungi 10 kab/kota acak" className="shrink-0 rounded-lg bg-accent px-3 font-semibold text-white hover:opacity-90 disabled:opacity-40">🎲 Tur</button>
         {results.length > 0 && (
           <ul className="absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-ink/10 bg-surface shadow-lg overflow-hidden">
             {results.map((r) => (
@@ -434,11 +434,11 @@ function Explore() {
         <div ref={mapRef} className="h-[calc(100dvh-12rem)] min-h-[320px] sm:h-[60vh] rounded-xl overflow-hidden border border-ink/10 bg-canvas" />
         <div ref={insetRef} className={`pointer-events-none absolute left-2 top-2 h-[4.5rem] w-48 overflow-hidden rounded-md border-2 border-white/80 shadow-md transition-opacity ${at ? '' : 'opacity-0'}`} />
         <div className="absolute inset-x-2 bottom-2 bg-surface/90 backdrop-blur rounded-lg px-3 py-2 shadow-md text-sm">
-          {!shapes ? <p className="text-ink/60">Memuat peta…</p> : !sel ? <p className="text-ink/60">Tap a kabupaten/kota, or search for a province.</p> : (
+          {!shapes ? <p className="text-ink/60">Memuat peta…</p> : !sel ? <p className="text-ink/60">Ketuk sebuah kabupaten/kota, atau cari provinsi.</p> : (
             <>
               <div className="flex items-baseline justify-between gap-2">
                 <p className="font-display text-lg font-bold text-ink">{name}</p>
-                <button onClick={() => setSel(null)} aria-label="Close" className="text-ink/40 hover:text-ink">✕</button>
+                <button onClick={() => setSel(null)} aria-label="Tutup" className="text-ink/40 hover:text-ink">✕</button>
               </div>
               {sel.i != null
                 ? <button onClick={() => setSel({ prov: sel.prov })} className="text-xs text-accent hover:underline">{sel.prov} →</button>
@@ -456,13 +456,13 @@ function Explore() {
               {touring && (
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <button onClick={() => go({ ...tour, k: tour.k - 1 })} disabled={!tour.k} className="rounded-lg border border-ink/20 px-4 py-2 font-semibold text-ink disabled:opacity-40">←</button>
-                  <button onClick={() => setAuto(!auto)} title={auto ? 'Pause' : 'Auto-play'} className="flex items-center gap-2 rounded-lg border border-ink/20 px-3 py-2 text-ink">
+                  <button onClick={() => setAuto(!auto)} title={auto ? 'Jeda' : 'Putar otomatis'} className="flex items-center gap-2 rounded-lg border border-ink/20 px-3 py-2 text-ink">
                     <span className="w-4">{auto ? '⏸' : '▶'}</span>
                     <span className="text-xs text-ink/60">{tour.k + 1}/{tour.list.length}</span>
                   </button>
                   {tour.k + 1 < tour.list.length
-                    ? <button onClick={() => go({ ...tour, k: tour.k + 1 })} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:opacity-90">Next →</button>
-                    : <button onClick={startTour} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:opacity-90">New tour 🎲</button>}
+                    ? <button onClick={() => go({ ...tour, k: tour.k + 1 })} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:opacity-90">Lanjut →</button>
+                    : <button onClick={startTour} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:opacity-90">Tur baru 🎲</button>}
                 </div>
               )}
               {sel.i == null && (
@@ -478,17 +478,19 @@ function Explore() {
   )
 }
 
+const MODES = { daily: 'Harian', practice: 'Latihan', learn: 'Belajar' }
+
 const help = (
   <>
-    <p>Tap where each kabupaten/kota is on the map. {ROUNDS} places a day, {TIME} seconds each.</p>
+    <p>Ketuk letak setiap kabupaten/kota di peta. {ROUNDS} tempat sehari, {TIME} detik per tempat.</p>
     <ul>
-      <li>Tap to drop a pin, tap again to move it, hold to confirm.</li>
-      <li>Up to 100 points per place: inside the border scores full, the further away the fewer.</li>
-      <li>Landing in the right province scores as if you were half as far away.</li>
-      <li>After each round you get a fun fact from Wikipedia.</li>
-      <li><b>Learn</b>: explore every kab/kota on the map, search a province or place, and tap one for its fun fact. 🎲 Tour visits 10 random places; ▶ plays it on its own.</li>
+      <li>Ketuk untuk menaruh pin, ketuk lagi untuk memindah, tahan untuk mengunci.</li>
+      <li>Maksimal 100 poin per tempat: di dalam batas wilayah dapat penuh, makin jauh makin sedikit.</li>
+      <li>Kalau pin jatuh di provinsi yang benar, jaraknya dihitung setengah.</li>
+      <li>Setiap ronde ada fakta menarik dari Wikipedia.</li>
+      <li><b>Belajar</b>: jelajahi semua kab/kota di peta, cari provinsi atau tempat, dan ketuk untuk melihat faktanya. 🎲 Tur mengunjungi 10 tempat acak; ▶ memutarnya otomatis.</li>
     </ul>
-    <p className="text-ink/50">Inspired by <a href="https://maptap.gg" target="_blank" rel="noreferrer" className="underline hover:text-accent">maptap.gg</a>.</p>
+    <p className="text-ink/50">Terinspirasi dari <a href="https://maptap.gg" target="_blank" rel="noreferrer" className="underline hover:text-accent">maptap.gg</a>.</p>
   </>
 )
 
@@ -496,12 +498,12 @@ export default function TapNusantara() {
   const [mode, setMode] = useState('daily')
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="📍 TapNusantara"><StatsButton id="tapnusantara" max={ROUNDS * 100} note={`Scores out of ${ROUNDS * 100}.`} /></AppHeader>
+      <AppHeader help={help} lang="id" title="📍 TapNusantara"><StatsButton id="tapnusantara" max={ROUNDS * 100} note={`Skor dari ${ROUNDS * 100}.`} /></AppHeader>
       <main className="max-w-5xl mx-auto px-4 pt-4">
         <div className="flex justify-end mb-3">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice', 'learn'].map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
+              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{MODES[m]}</button>
             ))}
           </div>
         </div>

@@ -12,7 +12,7 @@ const PALETTE = {
   cb: { g: 'bg-orange-500', y: 'bg-sky-500', x: 'bg-ink/30' },
 }
 const tile = (C, s) => (s === 'x' ? 'bg-ink/25 text-ink/70' : `${C[s]} text-white`)
-const SETTINGS = [['hideSolved', 'Hide solved'], ['hints', 'Known letters'], ['assist', 'Assist'], ['timer', 'Timer'], ['cb', 'Color-blind']]
+const SETTINGS = [['hideSolved', 'Sembunyikan yang selesai'], ['hints', 'Huruf diketahui'], ['assist', 'Bantuan'], ['timer', 'Waktu'], ['cb', 'Buta warna']]
 const fmt = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -56,7 +56,7 @@ function Board({ idx, answer, guesses, evals, solvedAt, input, over, focused, on
     >
       <div className="flex justify-between px-0.5 text-[9px] sm:text-[10px] leading-tight text-ink/40">
         <span>{idx + 1}</span>
-        <span>{solvedAt >= 0 ? `✓${solvedAt + 1}` : left != null ? `${left} left` : ''}</span>
+        <span>{solvedAt >= 0 ? `✓${solvedAt + 1}` : left != null ? `sisa ${left}` : ''}</span>
       </div>
       <div className="grid grid-cols-5 gap-px">
         {rows.map((g, r) => [...g].map((c, i) => (
@@ -108,7 +108,7 @@ function ShareButton({ label, answers, solvedAt, used, won, time }) {
   }
   return (
     <button onClick={share} className="bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90">
-      {copied ? '✅ Copied!' : '📤 Share result'}
+      {copied ? '✅ Tersalin!' : '📤 Bagikan hasil'}
     </button>
   )
 }
@@ -180,8 +180,8 @@ function Game({ words, pool, answers, initial = {}, onChange, date = null, onRes
     if (over) return
     if (k === '⌫') return setInput((s) => s.slice(0, -1))
     if (k === '↵') {
-      if (input.length < 5) return flash('Not enough letters')
-      if (!words.has(input)) return flash('Not in word list')
+      if (input.length < 5) return flash('Hurufnya kurang')
+      if (!words.has(input)) return flash('Tidak ada di daftar kata')
       const next = [...guesses, input]
       const t = Date.now()
       const nextTimes = { start: times.start ?? t, end: next.length >= MAX || answers.every((a) => next.includes(a)) ? t : null }
@@ -214,19 +214,19 @@ function Game({ words, pool, answers, initial = {}, onChange, date = null, onRes
   return (
     <>
       <div className="flex items-center justify-between text-sm text-ink/60 mb-3">
-        <span>Boards <b className="text-ink">{solved}/{BOARDS}</b></span>
+        <span>Papan <b className="text-ink">{solved}/{BOARDS}</b></span>
         {settings.timer && <span>⏱ <b className="text-ink tabular-nums">{time}</b></span>}
-        <span>Guesses <b className="text-ink">{guesses.length}/{MAX}</b></span>
+        <span>Tebakan <b className="text-ink">{guesses.length}/{MAX}</b></span>
       </div>
 
       {over && (
         <div className="mb-4 rounded-2xl border border-ink/10 bg-surface p-4 text-center space-y-3">
           <p className="font-display text-xl font-bold text-ink">
-            {won ? `🎉 All 32 solved in ${guesses.length} guesses!` : `😵 ${solved}/32 solved`}
+            {won ? `🎉 Ke-32 kata selesai dalam ${guesses.length} tebakan!` : `😵 ${solved}/32 selesai`}
           </p>
           <div className="flex justify-center gap-2">
             <ShareButton label={label} answers={answers} solvedAt={solvedAt} used={guesses.length} won={won} time={settings.timer && time} />
-            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">New game</button>}
+            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button>}
           </div>
         </div>
       )}
@@ -249,8 +249,8 @@ function Game({ words, pool, answers, initial = {}, onChange, date = null, onRes
         <div className="sticky bottom-0 -mx-4 px-2 py-2 bg-paper/95 backdrop-blur border-t border-ink/10 space-y-1.5">
           {(focus != null || cands) && (
             <div className="flex items-center justify-center gap-2 text-xs text-ink/60">
-              {focus != null && <span>Board <b className="text-ink">#{focus + 1}</b>{cands && ` · ${cands[focus].length} possible`}</span>}
-              {cands && <button onClick={fill} className="px-2 py-0.5 rounded border border-ink/20 font-semibold text-ink hover:border-accent">🪄 Auto-fill (Tab)</button>}
+              {focus != null && <span>Papan <b className="text-ink">#{focus + 1}</b>{cands && ` · ${cands[focus].length} kemungkinan`}</span>}
+              {cands && <button onClick={fill} className="px-2 py-0.5 rounded border border-ink/20 font-semibold text-ink hover:border-accent">🪄 Isi otomatis (Tab)</button>}
               {focus != null && <button onClick={() => setFocus(null)} className="px-2 py-0.5 rounded border border-ink/20 text-ink hover:border-accent">✕</button>}
             </div>
           )}
@@ -282,16 +282,18 @@ function Daily({ data, settings }) {
 function Practice({ data, settings }) {
   const [seed, setSeed] = useState(() => String(Math.random()))
   const answers = useMemo(() => pick(data.answers, seed), [data, seed])
-  return <Game key={seed} words={data.valid} pool={data.answers} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(practice)" settings={settings} />
+  return <Game key={seed} words={data.valid} pool={data.answers} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(latihan)" settings={settings} />
 }
+
+const MODES = { daily: 'Harian', practice: 'Latihan', learn: 'Belajar' }
 
 const help = (
   <>
-    <p>Solve {BOARDS} five-letter Indonesian words at once in {MAX} guesses. Every guess goes to every board.</p>
+    <p>Pecahkan {BOARDS} kata lima huruf sekaligus dalam {MAX} tebakan. Setiap tebakan masuk ke semua papan.</p>
     <ul>
-      <li>🟩 right letter, right spot · 🟨 in the word, wrong spot · ⬜ not in the word</li>
-      <li>Tap a board (or use arrow keys) to see its colors on the keyboard.</li>
-      <li>Settings let you hide solved boards, show known letters, or switch to color-blind colors.</li>
+      <li>🟩 huruf benar, posisi benar · 🟨 ada di kata, posisi salah · ⬜ tidak ada di kata</li>
+      <li>Ketuk sebuah papan (atau pakai tombol panah) untuk melihat warnanya di keyboard.</li>
+      <li>Pengaturan: sembunyikan papan yang selesai, tampilkan huruf yang sudah diketahui, bantuan, waktu, atau warna untuk buta warna.</li>
     </ul>
   </>
 )
@@ -311,12 +313,12 @@ export default function KataTigaDua() {
 
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="🇮🇩 KataTigaDua"><StatsButton id="katatigadua" max={BOARDS} note={`Score = words solved, out of ${BOARDS}.`} /></AppHeader>
+      <AppHeader help={help} lang="id" title="🇮🇩 KataTigaDua"><StatsButton id="katatigadua" max={BOARDS} note={`Skor = kata yang terpecahkan, dari ${BOARDS}.`} /></AppHeader>
       <main className="max-w-5xl mx-auto px-4 pt-4">
         <div className="flex justify-end mb-3">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
+              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{MODES[m]}</button>
             ))}
           </div>
         </div>
@@ -327,7 +329,7 @@ export default function KataTigaDua() {
             </button>
           ))}
         </div>
-        {!data ? <p className="text-ink/50 py-16 text-center">Loading words…</p>
+        {!data ? <p className="text-ink/50 py-16 text-center">Memuat kata…</p>
           : mode === 'daily' ? <Daily data={data} settings={settings} /> : <Practice data={data} settings={settings} />}
         <p className="py-6 text-center text-xs text-ink/40">
           Kata dari KBBI (Badan Bahasa, Kemendikbudristek) via{' '}

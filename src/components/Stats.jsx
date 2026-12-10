@@ -9,10 +9,10 @@ const round1 = (x) => Math.round(x * 10) / 10
 function Block({ title, xs, max, low, canFail, extra = [] }) {
   const ok = xs.filter((x) => x != null)
   const cells = [
-    ['Played', xs.length],
-    ...(canFail ? [['Win %', xs.length ? Math.round((100 * ok.length) / xs.length) : 0]] : []),
-    ['Average', ok.length ? round1(ok.reduce((a, b) => a + b, 0) / ok.length) : '–'],
-    ['Best', ok.length ? (low ? Math.min(...ok) : Math.max(...ok)) : '–'],
+    ['Dimainkan', xs.length],
+    ...(canFail ? [['Menang %', xs.length ? Math.round((100 * ok.length) / xs.length) : 0]] : []),
+    ['Rata-rata', ok.length ? round1(ok.reduce((a, b) => a + b, 0) / ok.length) : '–'],
+    ['Terbaik', ok.length ? (low ? Math.min(...ok) : Math.max(...ok)) : '–'],
     ...extra,
   ]
   const last = xs.slice(-14)
@@ -32,26 +32,26 @@ function Block({ title, xs, max, low, canFail, extra = [] }) {
           <div className="mt-2 flex h-16 items-end gap-1">
             {last.map((x, i) => <div key={i} title={x ?? '✗'} className={`flex-1 max-w-6 rounded-t ${shade((x ?? 0) / max)}`} style={{ height: `${Math.max(4, ((x ?? 0) / max) * 100)}%` }} />)}
           </div>
-          <p className="text-xs text-ink/40">{last.length === 1 ? "Last game" : `Last ${last.length} games`}</p>
+          <p className="text-xs text-ink/40">{last.length === 1 ? 'Permainan terakhir' : `${last.length} permainan terakhir`}</p>
         </>
       )}
     </section>
   )
 }
 
-// 📊 header button with daily and practice stats for game `id`. `note` explains the score.
+// 📊 header button (Indonesian: only the Indonesian games use it) with daily and practice stats for game `id`. `note` explains the score.
 export default function StatsButton({ id, note, ...opts }) {
   const [stats, setStats] = useState(null)
   const days = stats && Object.keys(stats.daily).sort()
   return (
     <>
-      <button onClick={() => setStats(loadStats(id))} title="Stats" aria-label="Stats"
+      <button onClick={() => setStats(loadStats(id))} title="Statistik" aria-label="Statistik"
         className="shrink-0 w-9 h-9 rounded-full border border-ink/15 text-ink/70 hover:border-accent">📊</button>
       {stats && (
-        <Sheet title="📊 Your stats" onClose={() => setStats(null)}>
-          <Block title="📅 Daily" xs={days.map((d) => stats.daily[d])} extra={[['Streak', streak(stats.daily)]]} {...opts} />
-          <Block title="🎯 Practice" xs={stats.practice} {...opts} />
-          <p className="text-xs text-ink/50">{note} Saved in this browser only.</p>
+        <Sheet title="📊 Statistik" done="Tutup" onClose={() => setStats(null)}>
+          <Block title="📅 Harian" xs={days.map((d) => stats.daily[d])} extra={[['Beruntun', streak(stats.daily)]]} {...opts} />
+          <Block title="🎯 Latihan" xs={stats.practice} {...opts} />
+          <p className="text-xs text-ink/50">{note} Tersimpan di browser ini saja.</p>
         </Sheet>
       )}
     </>
