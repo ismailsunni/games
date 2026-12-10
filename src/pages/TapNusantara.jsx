@@ -323,7 +323,15 @@ function Explore() {
   const [shapes, setShapes] = useState(null)
   const [sel, setSel] = useState(null) // { prov, i? }
   const [q, setQ] = useState('')
+  const [tour, setTour] = useState(null) // { list: 10 random places, k: current step }
   useEffect(() => { loadShapes().then(setShapes) }, [])
+  const go = (t) => { setTour(t); setSel({ i: t.list[t.k], prov: places[t.list[t.k]][1] }) }
+  function startTour() {
+    const s = new Set()
+    while (s.size < 10) s.add(Math.floor(Math.random() * places.length))
+    go({ list: [...s], k: 0 })
+  }
+  const touring = tour && sel?.i === tour.list[tour.k]
   const map = useMap(mapRef, (p) => {
     const i = shapes?.findIndex((mp) => locate(p, mp).km === 0)
     if (i >= 0) setSel({ i, prov: places[i][1], tap: true }) // tapped: highlight without moving the map
@@ -368,9 +376,10 @@ function Explore() {
 
   return (
     <>
-      <div className="relative mb-2">
+      <div className="relative mb-2 flex gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Cari provinsi atau kab/kota…"
-          className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 text-ink outline-none focus:border-accent" />
+          className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-surface px-3 py-2 text-ink outline-none focus:border-accent" />
+        <button onClick={startTour} disabled={!shapes} title="Visit 10 random kab/kota" className="shrink-0 rounded-lg bg-accent px-3 font-semibold text-white hover:opacity-90 disabled:opacity-40">🎲 Tour</button>
         {results.length > 0 && (
           <ul className="absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-ink/10 bg-surface shadow-lg overflow-hidden">
             {results.map((r) => (
@@ -400,6 +409,15 @@ function Explore() {
                   💡 {fact} <a href={`https://id.wikipedia.org/wiki/${encodeURIComponent(wikiTitle(name))}`} target="_blank" rel="noreferrer" className="underline hover:text-accent">Wikipedia</a>
                 </p>
               )}
+              {touring && (
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <button onClick={() => go({ ...tour, k: tour.k - 1 })} disabled={!tour.k} className="rounded-lg border border-ink/20 px-4 py-2 font-semibold text-ink disabled:opacity-40">←</button>
+                  <span className="text-xs text-ink/60">🎲 {tour.k + 1}/{tour.list.length}</span>
+                  {tour.k + 1 < tour.list.length
+                    ? <button onClick={() => go({ ...tour, k: tour.k + 1 })} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:opacity-90">Next →</button>
+                    : <button onClick={startTour} className="rounded-lg bg-accent px-4 py-2 font-semibold text-white hover:opacity-90">New tour 🎲</button>}
+                </div>
+              )}
               {sel.i == null && (
                 <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
                   {kabs.map((k) => <button key={k.i} onClick={() => setSel({ i: k.i, prov: sel.prov })} className="shrink-0 rounded-full border border-ink/15 bg-surface px-2.5 py-1 text-xs text-ink hover:border-accent">{k.n}</button>)}
@@ -420,7 +438,7 @@ const help = (
       <li>Tap to drop a pin, tap again to move it, hold to confirm.</li>
       <li>Up to 100 points per place: inside the border scores full, the further away the fewer.</li>
       <li>After each round you get a fun fact from Wikipedia.</li>
-      <li><b>Learn</b>: explore every kab/kota on the map, search a province or place, and tap one for its fun fact.</li>
+      <li><b>Learn</b>: explore every kab/kota on the map, search a province or place, and tap one for its fun fact. 🎲 Tour visits 10 random places.</li>
     </ul>
   </>
 )
