@@ -38,7 +38,8 @@ function pick(data, seed) {
   return LENS.map((n) => data.byLen[n][Math.floor(rand() * data.byLen[n].length)]).map((word) => ({ word, tiles: shuffle(word, rand, (s) => data.valid.has(s)) }))
 }
 
-const emoji = (r) => (r.pass ? '⬜' : !r.ok ? '🟥' : r.t < 10 ? '🟩' : r.t < 20 ? '🟨' : '🟧')
+// Hinted words get the round version of their square.
+const emoji = (r) => [...(r.pass ? '⬜⚪' : !r.ok ? '🟥🔴' : r.t < 10 ? '🟩🟢' : r.t < 20 ? '🟨🟡' : '🟧🟠')][r.hint ? 1 : 0]
 
 function Word({ word, tiles: initialTiles, valid, onDone }) {
   const [tiles, setTiles] = useState(initialTiles)
@@ -48,6 +49,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
   const [start] = useState(() => Date.now())
   const [secs, setSecs] = useState(TIME) // halved by the hint; Countdown restarts when it changes
   const lock = secs < TIME ? 1 : 0 // the hinted first letter can't be removed
+  const done = (r) => onDone(lock ? { ...r, hint: true } : r)
 
   function add(i) {
     if (wrong || picked.includes(i)) return
@@ -55,7 +57,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
     setPicked(next)
     if (next.length < word.length) return
     const guess = next.map((j) => tiles[j]).join('')
-    if (guess === word || valid.has(guess)) return onDone({ ok: true, t: Math.round((Date.now() - start) / 1000), guess })
+    if (guess === word || valid.has(guess)) return done({ ok: true, t: Math.round((Date.now() - start) / 1000), guess })
     setWrong(true)
     setTimeout(() => setWrong(false), 400)
   }
@@ -98,7 +100,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
   return (
     <div className="flex flex-col items-center gap-5">
       <div className="flex items-center gap-2">
-        <Countdown secs={secs} onEnd={() => onDone({ ok: false })} />
+        <Countdown secs={secs} onEnd={() => done({ ok: false })} />
         {lock > 0 && <span className="text-sm text-accent font-semibold animate-slide-up">💡 Waktu dipotong setengah</span>}
       </div>
       <div className={`flex flex-wrap justify-center gap-1.5 ${wrong ? 'animate-shake' : ''}`}>
@@ -121,7 +123,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
         <button onClick={clear} disabled={picked.length <= lock} title="Kosongkan" className={btn}>🧹</button>
         <button onClick={reshuffle} disabled={shuffled} title="Acak ulang (1×)" className={btn}>🔀</button>
         <button onClick={hint} disabled={lock > 0} title="Huruf pertama, waktu −½" className={btn}>💡 −½⏱</button>
-        <button onClick={() => onDone({ ok: false, pass: true })} title="Lewati" className={btn}>⏭</button>
+        <button onClick={() => done({ ok: false, pass: true })} title="Lewati" className={btn}>⏭</button>
       </div>
       <p className="hidden sm:block text-xs text-ink/40">Ketik hurufnya · Backspace hapus · Esc kosongkan · Spasi/Shift acak</p>
     </div>
@@ -159,7 +161,7 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
     <div className="flex flex-col items-center gap-6">
       <div className="flex gap-1">
         {words.map((_, i) => (
-          <span key={i} className={`w-3.5 h-3.5 sm:w-5 sm:h-5 rounded ${results[i] ? (results[i].pass ? 'bg-ink/25' : results[i].ok ? 'bg-green-500' : 'bg-red-500') : i === cur ? 'border-2 border-accent' : 'border border-ink/15'}`} />
+          <span key={i} className={`w-3.5 h-3.5 sm:w-5 sm:h-5 ${results[i]?.hint ? 'rounded-full' : 'rounded'} ${results[i] ? (results[i].pass ? 'bg-ink/25' : results[i].ok ? 'bg-green-500' : 'bg-red-500') : i === cur ? 'border-2 border-accent' : 'border border-ink/15'}`} />
         ))}
       </div>
 
