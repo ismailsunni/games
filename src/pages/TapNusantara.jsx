@@ -17,6 +17,7 @@ import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
 import places from '../data/wilayah.json'
 import Countdown from '../components/Countdown'
 import AppHeader from '../components/AppHeader'
+import NextDaily from '../components/NextDaily'
 import StatsButton from '../components/Stats'
 import { useRecord } from '../utils/stats'
 
@@ -278,7 +279,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
                 <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-ink/40 text-sm">/{ROUNDS * 100}</span></p>
                 <div className="flex gap-2">
                   <button onClick={share} className={btn}>{copied ? '✅ Tersalin!' : '📤 Bagikan'}</button>
-                  {onRestart && <button onClick={onRestart} className="border border-ink/20 bg-surface px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button>}
+                  {onRestart ? <button onClick={onRestart} className="border border-ink/20 bg-surface px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button> : <NextDaily />}
                 </div>
               </>
             ) : revealed ? (

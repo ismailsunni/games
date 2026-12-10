@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Countdown from '../components/Countdown'
 import AppHeader from '../components/AppHeader'
+import NextDaily from '../components/NextDaily'
 import StatsButton from '../components/Stats'
 import { useRecord } from '../utils/stats'
 
@@ -179,7 +180,7 @@ function Game({ data, words, initial = [], onChange, date = null, onRestart, lab
           <p className="font-display text-3xl font-bold text-ink">{found}<span className="text-ink/40 text-xl">/{TOTAL}</span></p>
           <div className="flex gap-2">
             <button onClick={share} className={btn}>{copied ? '✅ Tersalin!' : '📤 Bagikan'}</button>
-            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-5 py-2.5 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button>}
+            {onRestart ? <button onClick={onRestart} className="border border-ink/20 px-5 py-2.5 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button> : <NextDaily />}
           </div>
           <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1 text-sm text-ink/70">
             {words.map((w, i) => <li key={i}>{emoji(results[i])} <b className="text-ink uppercase">{w.word}</b>{results[i].ok && ` · ${results[i].t}s`}</li>)}

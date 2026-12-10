@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import AppHeader from '../components/AppHeader'
+import NextDaily from '../components/NextDaily'
 import StatsButton from '../components/Stats'
 import { useRecord } from '../utils/stats'
 
@@ -224,9 +225,9 @@ function Game({ words, pool, answers, initial = {}, onChange, date = null, onRes
           <p className="font-display text-xl font-bold text-ink">
             {won ? `🎉 Ke-32 kata selesai dalam ${guesses.length} tebakan!` : `😵 ${solved}/32 selesai`}
           </p>
-          <div className="flex justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             <ShareButton label={label} answers={answers} solvedAt={solvedAt} used={guesses.length} won={won} time={settings.timer && time} />
-            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button>}
+            {onRestart ? <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button> : <NextDaily />}
           </div>
         </div>
       )}

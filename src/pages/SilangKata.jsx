@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import AppHeader from '../components/AppHeader'
+import NextDaily from '../components/NextDaily'
 import Sheet from '../components/Sheet'
 import StatsButton from '../components/Stats'
 import { useRecord } from '../utils/stats'
@@ -181,6 +182,7 @@ function Game({ puzzle, storageKey, date = null, label, onRestart }) {
           </button>
         ) : <span key={i} className="w-11 h-11 sm:w-14 sm:h-14" />)}
       </div>
+      {over && !onRestart && <NextDaily />}
       {over && !hidden && (
         <Sheet title={won ? `🎉 Beres, sisa ${left} tukar!` : solved ? '🧩 Beres, tapi lewat batas' : '💥 Jatah tukar habis!'} done="Tutup" onClose={() => setHidden(true)}>
           <p>Kata-katanya (ketuk untuk melihat di KBBI):</p>
@@ -189,6 +191,7 @@ function Game({ puzzle, storageKey, date = null, label, onRestart }) {
               <li key={word}><a href={`https://kbbi.kemendikdasmen.go.id/entri/${word}`} target="_blank" rel="noreferrer" className="inline-block rounded-full border border-ink/20 px-3 py-1 font-semibold uppercase text-ink hover:border-accent">{word}</a></li>
             ))}
           </ul>
+          {!onRestart && <p className="text-center"><NextDaily /></p>}
           <div className="flex gap-2 pt-2">
             <button onClick={share} className={`${btn} border-2 border-ink/20 text-ink`}>{copied ? '✅ Tersalin!' : '📤 Bagikan'}</button>
             {!solved && <button onClick={() => { setState({ ...state, continued: true }); setHidden(true) }} className={`${btn} border-2 border-ink/20 text-ink`}>Lanjut main</button>}

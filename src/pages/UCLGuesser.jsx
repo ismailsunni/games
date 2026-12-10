@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import AppHeader from '../components/AppHeader'
+import NextDaily from '../components/NextDaily'
 
 const MAX_GUESSES = 8
 const MIN_SEASONS = 3 // answers are drawn from clubs with at least this many seasons
@@ -222,7 +223,7 @@ function Game({ db, answer, initial, onChange, onRestart, shareDate }) {
             : (
               <div className="flex flex-wrap items-center gap-3">
                 <ShareButton date={shareDate} hints={hints} won={won} />
-                <span className="text-sm text-ink/60">Come back tomorrow for a new club — or try Practice.</span>
+                <NextDaily lang="en" />
               </div>
             )}
         </div>
