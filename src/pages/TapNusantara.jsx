@@ -276,10 +276,11 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
                 <ul className="basis-full text-sm text-ink/70 max-h-32 overflow-y-auto">
                   {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className="text-ink">{rounds[i].score}</b></li>)}
                 </ul>
+                {!onRestart && <div className="basis-full"><NextDaily /></div>}
                 <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-ink/40 text-sm">/{ROUNDS * 100}</span></p>
                 <div className="flex gap-2">
                   <button onClick={share} className={btn}>{copied ? '✅ Tersalin!' : '📤 Bagikan'}</button>
-                  {onRestart ? <button onClick={onRestart} className="border border-ink/20 bg-surface px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button> : <NextDaily />}
+                  {onRestart && <button onClick={onRestart} className="border border-ink/20 bg-surface px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button>}
                 </div>
               </>
             ) : revealed ? (

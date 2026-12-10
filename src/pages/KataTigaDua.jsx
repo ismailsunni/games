@@ -225,9 +225,10 @@ function Game({ words, pool, answers, initial = {}, onChange, date = null, onRes
           <p className="font-display text-xl font-bold text-ink">
             {won ? `🎉 Ke-32 kata selesai dalam ${guesses.length} tebakan!` : `😵 ${solved}/32 selesai`}
           </p>
+          {!onRestart && <div><NextDaily /></div>}
           <div className="flex flex-wrap justify-center gap-2">
             <ShareButton label={label} answers={answers} solvedAt={solvedAt} used={guesses.length} won={won} time={settings.timer && time} />
-            {onRestart ? <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button> : <NextDaily />}
+            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button>}
           </div>
         </div>
       )}

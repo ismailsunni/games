@@ -221,9 +221,9 @@ function Game({ db, answer, initial, onChange, onRestart, shareDate }) {
           {onRestart
             ? <button onClick={onRestart} className="bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90">Play again</button>
             : (
-              <div className="flex flex-wrap items-center gap-3">
-                <ShareButton date={shareDate} hints={hints} won={won} />
+              <div className="flex flex-col items-start gap-3">
                 <NextDaily lang="en" />
+                <ShareButton date={shareDate} hints={hints} won={won} />
               </div>
             )}
         </div>

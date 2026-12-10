@@ -160,9 +160,10 @@ function Game({ model, answer, initial, onChange, date = null, onRestart, label 
             {won ? `🎉 “${answer}” dalam ${guesses.length} tebakan!` : `Jawabannya “${answer}”`}
           </p>
           <p className="text-sm text-ink/60">Kata terdekat: {t.nearest.join(', ')}</p>
+          {!onRestart && <div><NextDaily /></div>}
           <div className="flex flex-wrap justify-center gap-2">
             <ShareButton label={label} guesses={guesses} hints={state.hints.length} won={won} />
-            {onRestart ? <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Kata baru</button> : <NextDaily />}
+            {onRestart && <button onClick={onRestart} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Kata baru</button>}
           </div>
         </div>
       ) : (
