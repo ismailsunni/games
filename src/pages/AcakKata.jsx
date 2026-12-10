@@ -118,7 +118,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <button onClick={back} disabled={picked.length <= lock} title="Hapus" className={btn}>⌫</button>
-        <button onClick={clear} disabled={picked.length <= lock} title="Kosongkan" className={btn}>✕</button>
+        <button onClick={clear} disabled={picked.length <= lock} title="Kosongkan" className={btn}>🧹</button>
         <button onClick={reshuffle} disabled={shuffled} title="Acak ulang (1×)" className={btn}>🔀</button>
         <button onClick={hint} disabled={lock > 0} title="Huruf pertama, waktu −½" className={btn}>💡 −½⏱</button>
         <button onClick={() => onDone({ ok: false, pass: true })} title="Lewati" className={btn}>⏭</button>
@@ -224,7 +224,11 @@ export default function AcakKata() {
       <AppHeader title="🔤 AcakKata" />
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-8">
         <div className="flex items-start justify-between gap-3 mb-6">
-          <p className="text-sm text-ink/60">Susun {TOTAL} kata dasar dari huruf acak. Pakai semua huruf, {TIME} detik per kata. 🔀 acak 1×, 💡 huruf pertama (waktu −½), ⏭ lewati.</p>
+          <details className="text-sm text-ink/60">
+            <summary className="cursor-pointer font-semibold text-ink/70">❓ Cara main</summary>
+            <p className="mt-2">Susun {TOTAL} kata dasar dari huruf acak, makin lama makin panjang. Pakai semua huruf, {TIME} detik per kata. 🔀 acak 1×, 💡 huruf pertama (waktu −½), ⏭ lewati.</p>
+            <p className="mt-1">Terinspirasi dari <a href="https://pzlgames.com/games/18words/" target="_blank" rel="noreferrer" className="underline hover:text-accent">18 Words</a>.</p>
+          </details>
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
             {['daily', 'practice'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
