@@ -186,7 +186,7 @@ function Game({ puzzle, storageKey, date = null, label, onRestart }) {
           <p>The words (tap to look them up in KBBI):</p>
           <ul className="!list-none !pl-0 flex flex-wrap gap-2">
             {puzzle.words.map(({ word }) => (
-              <li key={word}><a href={`https://kbbi.kemdikbud.go.id/entri/${word}`} target="_blank" rel="noreferrer" className="inline-block rounded-full border border-ink/20 px-3 py-1 font-semibold uppercase text-ink hover:border-accent">{word}</a></li>
+              <li key={word}><a href={`https://kbbi.kemendikdasmen.go.id/entri/${word}`} target="_blank" rel="noreferrer" className="inline-block rounded-full border border-ink/20 px-3 py-1 font-semibold uppercase text-ink hover:border-accent">{word}</a></li>
             ))}
           </ul>
           <div className="flex gap-2 pt-2">
