@@ -72,7 +72,8 @@ function locate(p, mp) {
   return inside ? { km: 0 } : { km: distKm(p, at), at }
 }
 
-const scoreOf = (km) => Math.round(100 * Math.exp(-km / 150))
+// A guess inside the right province counts as half the distance.
+const scoreOf = (km, sameProv) => Math.round(100 * Math.exp(-km / (sameProv ? 300 : 150)))
 const emoji = (s) => (s >= 80 ? '🟩' : s >= 50 ? '🟨' : s >= 20 ? '🟧' : '🟥')
 const tint = (s) => (s >= 80 ? 'bg-green-500' : s >= 50 ? 'bg-yellow-400' : s >= 20 ? 'bg-orange-500' : 'bg-red-500')
 
@@ -188,7 +189,8 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
     let round = { guess: null, km: null, score: 0 }
     if (p) {
       const { km, at } = locate(p, shapes[answers[cur].i])
-      round = { guess: p, at, km: Math.round(km), score: scoreOf(km) }
+      const prov = km > 0 && places.some(([, pr], i) => pr === answers[cur].province && locate(p, shapes[i]).km === 0)
+      round = { guess: p, at, km: Math.round(km), prov, score: scoreOf(km, prov) }
     }
     const next = [...rounds, round]
     setRounds(next)
@@ -233,7 +235,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
   const a = answers[Math.min(cur, ROUNDS - 1)]
   const r = rounds[cur]
   const btn = 'bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 disabled:opacity-40'
-  const dist = (r) => (r.km == null ? "time's up" : r.km ? `${r.km} km` : 'inside')
+  const dist = (r) => (r.km == null ? "time's up" : r.km ? `${r.km} km${r.prov ? ' · same province' : ''}` : 'inside')
   const fact = useFact(revealed ? a.name : null)
 
   return (
@@ -283,7 +285,7 @@ function Game({ answers, initial = [], onChange, onRestart, label }) {
                     💡 {fact} <a href={`https://id.wikipedia.org/wiki/${encodeURIComponent(wikiTitle(a.name))}`} target="_blank" rel="noreferrer" className="underline hover:text-accent">Wikipedia</a>
                   </p>
                 )}
-                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Time&apos;s up</b> : r.km ? <><b>{r.km} km</b> away</> : <b>Inside!</b>} · <b>+{r.score}</b></p>
+                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Time&apos;s up</b> : r.km ? <><b>{r.km} km</b> away{r.prov && <span className="text-green-600"> · right province ✓</span>}</> : <b>Inside!</b>} · <b>+{r.score}</b></p>
                 <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Next →' : 'See results'}</button>
               </>
             ) : (
@@ -479,6 +481,7 @@ const help = (
     <ul>
       <li>Tap to drop a pin, tap again to move it, hold to confirm.</li>
       <li>Up to 100 points per place: inside the border scores full, the further away the fewer.</li>
+      <li>Landing in the right province scores as if you were half as far away.</li>
       <li>After each round you get a fun fact from Wikipedia.</li>
       <li><b>Learn</b>: explore every kab/kota on the map, search a province or place, and tap one for its fun fact. 🎲 Tour visits 10 random places; ▶ plays it on its own.</li>
     </ul>
