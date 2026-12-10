@@ -12,7 +12,7 @@ import LineString from 'ol/geom/LineString'
 import MultiPolygon from 'ol/geom/MultiPolygon'
 import { Attribution } from 'ol/control'
 import { fromLonLat, toLonLat, transformExtent } from 'ol/proj'
-import { createEmpty, extend, isEmpty } from 'ol/extent'
+import { createEmpty, extend, getCenter, isEmpty } from 'ol/extent'
 import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
 import places from '../data/wilayah.json'
 import Countdown from '../components/Countdown'
@@ -105,6 +105,8 @@ const labelStyle = (label) => new Style({
 const labelAt = (mp) => mp.getPolygons().reduce((a, b) => (b.getArea() > a.getArea() ? b : a)).getInteriorPoint().getCoordinates().slice(0, 2)
 const lineStyle = new Style({ stroke: new Stroke({ color: '#fff', width: 2, lineDash: [6, 6] }) })
 
+const SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg'
+
 function useMap(ref, onTap) {
   const [api, setApi] = useState(null)
   const tapRef = useRef(onTap)
@@ -114,7 +116,7 @@ function useMap(ref, onTap) {
     // Satellite only — no labels or borders to give the answer away.
     const base = new TileLayer({
       source: new XYZ({
-        url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg',
+        url: SAT,
         maxZoom: 13,
         attributions: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2023)',
       }),
@@ -319,6 +321,21 @@ function exploreStyle(f, res) {
   return [s === 'sel' ? areaStyle : s === 'prov' ? provArea : baseArea, ...(s === 'sel' || res < 500 ? [f.get('label')] : [])]
 }
 
+// Fixed overview of all Indonesia with a dot at `at`, for context while the main map is zoomed in.
+const dotStyle = new Style({ image: new CircleStyle({ radius: 4, fill: new Fill({ color: '#ef4444' }), stroke: new Stroke({ color: '#fff', width: 1.5 }) }) })
+function useInset(ref, at) {
+  const [dot] = useState(() => new Feature())
+  useEffect(() => {
+    const m = new Map({
+      target: ref.current, controls: [], interactions: [], view: new View(),
+      layers: [new TileLayer({ source: new XYZ({ url: SAT }) }), new VectorLayer({ source: new VectorSource({ features: [dot] }), style: dotStyle })],
+    })
+    m.getView().fit(INDONESIA)
+    return () => m.setTarget(null)
+  }, [ref, dot])
+  useEffect(() => { dot.setGeometry(at && new Point(at)) }, [dot, at])
+}
+
 function Explore() {
   const mapRef = useRef(null)
   const [shapes, setShapes] = useState(null)
@@ -366,7 +383,7 @@ function Explore() {
       f.set('s', s)
       if (sel?.i == null ? s : s === 'sel') extend(ext, f.getGeometry().getExtent())
     })
-    if (!sel?.tap) map.view.fit(isEmpty(ext) ? INDONESIA : ext, { padding: [40, 40, 170, 40], maxZoom: 10, duration: 500 })
+    if (!sel?.tap) map.view.fit(isEmpty(ext) ? INDONESIA : ext, { padding: [40, 40, 170, 40], maxZoom: 9, duration: 500 })
   }, [map, feats, sel])
 
   const needle = q.trim().toLowerCase()
@@ -378,6 +395,15 @@ function Explore() {
   const pick = (r) => { setSel(r); setQ('') }
 
   const name = sel && (sel.i != null ? places[sel.i][0] : sel.prov)
+  const insetRef = useRef(null)
+  const at = useMemo(() => {
+    if (!feats || !sel) return null
+    if (sel.i != null) return labelAt(feats[sel.i].getGeometry())
+    const ext = createEmpty()
+    feats.forEach((f, i) => places[i][1] === sel.prov && extend(ext, f.getGeometry().getExtent()))
+    return getCenter(ext)
+  }, [feats, sel])
+  useInset(insetRef, at)
   const fact = useFact(name)
   const kabs = sel ? places.flatMap(([n, p], i) => (p === sel.prov ? [{ i, n }] : [])) : []
 
@@ -401,6 +427,7 @@ function Explore() {
       </div>
       <div className="relative">
         <div ref={mapRef} className="h-[calc(100dvh-12rem)] min-h-[320px] sm:h-[60vh] rounded-xl overflow-hidden border border-ink/10 bg-canvas" />
+        <div ref={insetRef} className={`pointer-events-none absolute left-2 top-2 h-[4.5rem] w-48 overflow-hidden rounded-md border-2 border-white/80 shadow-md transition-opacity ${at ? '' : 'opacity-0'}`} />
         <div className="absolute inset-x-2 bottom-2 bg-surface/90 backdrop-blur rounded-lg px-3 py-2 shadow-md text-sm">
           {!shapes ? <p className="text-ink/60">Memuat peta…</p> : !sel ? <p className="text-ink/60">Tap a kabupaten/kota, or search for a province.</p> : (
             <>
