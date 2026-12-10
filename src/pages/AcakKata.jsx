@@ -122,7 +122,7 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
         <button onClick={back} disabled={picked.length <= lock} title="Hapus" className={btn}>⌫</button>
         <button onClick={clear} disabled={picked.length <= lock} title="Kosongkan" className={btn}>🧹</button>
         <button onClick={reshuffle} disabled={shuffled} title="Acak ulang (1×)" className={btn}>🔀</button>
-        <button onClick={hint} disabled={lock > 0} title="Huruf pertama, waktu −½" className={btn}>💡 −½⏱</button>
+        <button onClick={hint} disabled={lock > 0} title="Huruf pertama, waktu −½" className={btn}>💡 −⏱/2</button>
         <button onClick={() => done({ ok: false, pass: true })} title="Lewati" className={btn}>⏭</button>
       </div>
       <p className="hidden sm:block text-xs text-ink/40">Ketik hurufnya · Backspace hapus · Esc kosongkan · Spasi/Shift acak</p>
