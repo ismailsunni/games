@@ -13,7 +13,7 @@ export const games = [
   {
     id: 'tapnusantara',
     name: 'TapNusantara',
-    description: 'Tap where each Indonesian kabupaten/kota is on the map. 5 places a day, up to 100 points each.',
+    description: 'Tap where each Indonesian kabupaten/kota is on the map. 5 places a day, up to 100 points each. Plus a Learn mode to explore them all.',
     emoji: '📍',
     href: '/games/tapnusantara',
     category: 'Geography',

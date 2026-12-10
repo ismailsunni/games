@@ -309,6 +309,110 @@ function Practice() {
   return <Game key={seed} answers={answers} onRestart={() => setSeed(String(Math.random()))} label="(practice)" />
 }
 
+// Learn mode: every kab/kota on the map, searchable, with a fact for whatever you pick.
+const PROVINCES = [...new Set(places.map((p) => p[1]))].sort()
+const baseArea = new Style({ fill: new Fill({ color: 'rgba(255, 255, 255, 0.04)' }), stroke: new Stroke({ color: 'rgba(255, 255, 255, 0.55)', width: 1 }) })
+const provArea = new Style({ fill: new Fill({ color: 'rgba(250, 204, 21, 0.18)' }), stroke: new Stroke({ color: '#facc15', width: 1.5 }) })
+function exploreStyle(f, res) {
+  const s = f.get('s')
+  return [s === 'sel' ? areaStyle : s === 'prov' ? provArea : baseArea, ...(s === 'sel' || res < 500 ? [f.get('label')] : [])]
+}
+
+function Explore() {
+  const mapRef = useRef(null)
+  const [shapes, setShapes] = useState(null)
+  const [sel, setSel] = useState(null) // { prov, i? }
+  const [q, setQ] = useState('')
+  useEffect(() => { loadShapes().then(setShapes) }, [])
+  const map = useMap(mapRef, (p) => {
+    const i = shapes?.findIndex((mp) => locate(p, mp).km === 0)
+    if (i >= 0) setSel({ i, prov: places[i][1], tap: true }) // tapped: highlight without moving the map
+  })
+
+  const feats = useMemo(() => shapes?.map((mp, i) => {
+    const f = new Feature(new MultiPolygon(mp).transform('EPSG:4326', 'EPSG:3857'))
+    const label = labelStyle(places[i][0])
+    label.setGeometry(new Point(labelAt(f.getGeometry())))
+    f.set('label', label)
+    f.setStyle(exploreStyle)
+    return f
+  }), [shapes])
+  useEffect(() => {
+    if (!map || !feats) return
+    map.source.clear()
+    map.source.addFeatures(feats)
+  }, [map, feats])
+
+  useEffect(() => {
+    if (!map || !feats) return
+    const ext = createEmpty()
+    feats.forEach((f, i) => {
+      const s = sel?.i === i ? 'sel' : places[i][1] === sel?.prov ? 'prov' : null
+      f.set('s', s)
+      if (sel?.i == null ? s : s === 'sel') extend(ext, f.getGeometry().getExtent())
+    })
+    if (!sel?.tap) map.view.fit(isEmpty(ext) ? INDONESIA : ext, { padding: [40, 40, 170, 40], maxZoom: 10, duration: 500 })
+  }, [map, feats, sel])
+
+  const needle = q.trim().toLowerCase()
+  const has = (s) => s.toLowerCase().includes(needle)
+  const results = needle.length < 2 ? [] : [
+    ...PROVINCES.filter(has).map((prov) => ({ prov })),
+    ...places.flatMap(([name, prov], i) => (has(name) ? [{ i, prov }] : [])),
+  ].slice(0, 8)
+  const pick = (r) => { setSel(r); setQ('') }
+
+  const name = sel && (sel.i != null ? places[sel.i][0] : sel.prov)
+  const fact = useFact(name)
+  const kabs = sel ? places.flatMap(([n, p], i) => (p === sel.prov ? [{ i, n }] : [])) : []
+
+  return (
+    <>
+      <div className="relative mb-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 Cari provinsi atau kab/kota…"
+          className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-2 text-ink outline-none focus:border-accent" />
+        {results.length > 0 && (
+          <ul className="absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-ink/10 bg-surface shadow-lg overflow-hidden">
+            {results.map((r) => (
+              <li key={r.i ?? r.prov}>
+                <button onClick={() => pick(r)} className="w-full text-left px-3 py-2 hover:bg-canvas">
+                  {r.i != null ? <>{places[r.i][0]} <span className="text-xs text-ink/50">· {r.prov}</span></> : <><b>{r.prov}</b> <span className="text-xs text-ink/50">· provinsi</span></>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="relative">
+        <div ref={mapRef} className="h-[calc(100dvh-12rem)] min-h-[320px] sm:h-[60vh] rounded-xl overflow-hidden border border-ink/10 bg-canvas" />
+        <div className="absolute inset-x-2 bottom-2 bg-surface/90 backdrop-blur rounded-lg px-3 py-2 shadow-md text-sm">
+          {!shapes ? <p className="text-ink/60">Memuat peta…</p> : !sel ? <p className="text-ink/60">Tap a kabupaten/kota, or search for a province.</p> : (
+            <>
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-display text-lg font-bold text-ink">{name}</p>
+                <button onClick={() => setSel(null)} aria-label="Close" className="text-ink/40 hover:text-ink">✕</button>
+              </div>
+              {sel.i != null
+                ? <button onClick={() => setSel({ prov: sel.prov })} className="text-xs text-accent hover:underline">{sel.prov} →</button>
+                : <p className="text-xs text-ink/50">{kabs.length} kabupaten/kota</p>}
+              {fact && (
+                <p className="mt-1 text-xs text-ink/70 line-clamp-3">
+                  💡 {fact} <a href={`https://id.wikipedia.org/wiki/${encodeURIComponent(wikiTitle(name))}`} target="_blank" rel="noreferrer" className="underline hover:text-accent">Wikipedia</a>
+                </p>
+              )}
+              {sel.i == null && (
+                <div className="mt-2 flex gap-1 overflow-x-auto pb-1">
+                  {kabs.map((k) => <button key={k.i} onClick={() => setSel({ i: k.i, prov: sel.prov })} className="shrink-0 rounded-full border border-ink/15 bg-surface px-2.5 py-1 text-xs text-ink hover:border-accent">{k.n}</button>)}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
 const help = (
   <>
     <p>Tap where each kabupaten/kota is on the map. {ROUNDS} places a day, {TIME} seconds each.</p>
@@ -316,6 +420,7 @@ const help = (
       <li>Tap to drop a pin, tap again to move it, hold to confirm.</li>
       <li>Up to 100 points per place: inside the border scores full, the further away the fewer.</li>
       <li>After each round you get a fun fact from Wikipedia.</li>
+      <li><b>Learn</b>: explore every kab/kota on the map, search a province or place, and tap one for its fun fact.</li>
     </ul>
   </>
 )
@@ -328,12 +433,12 @@ export default function TapNusantara() {
       <main className="max-w-5xl mx-auto px-4 pt-4">
         <div className="flex justify-end mb-3">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
-            {['daily', 'practice'].map((m) => (
+            {['daily', 'practice', 'learn'].map((m) => (
               <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
             ))}
           </div>
         </div>
-        {mode === 'daily' ? <Daily key="daily" /> : <Practice key="practice" />}
+        {mode === 'daily' ? <Daily key="daily" /> : mode === 'practice' ? <Practice key="practice" /> : <Explore />}
         <p className="py-3 pb-6 text-center text-xs text-ink/40">
           Koordinat dari <a href="https://www.wikidata.org" className="underline hover:text-accent">Wikidata</a> (CC0) · Fakta dari <a href="https://id.wikipedia.org" className="underline hover:text-accent">Wikipedia</a> (CC BY-SA) · Peta © OpenFreeMap, OpenStreetMap
         </p>
