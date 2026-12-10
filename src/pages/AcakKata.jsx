@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Countdown from '../components/Countdown'
 import AppHeader from '../components/AppHeader'
 
-const TOTAL = 18
-const MIN = 4
-const MAX = 10
+// One word per length: 4…10 letters, then one 11+ letter word (pooled under XL).
+const XL = 11
+const LENS = [4, 5, 6, 7, 8, 9, 10, XL]
+const TOTAL = LENS.length
 const TIME = 30
 
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -32,21 +33,9 @@ function shuffle(letters, rand, avoid) {
   return [...letters]
 }
 
-// Lengths ramp from MIN to MAX (stratified, so never decreasing).
-// Each of the last 2 words is an 11+ letter word (pooled under XL) half the time.
-const XL = 11
 function pick(data, seed) {
   const rand = rng(seed)
-  const out = new Set()
-  for (let i = 0; i < TOTAL; i++) {
-    const n = i >= TOTAL - 2 && rand() < 0.5 ? XL : MIN + Math.floor(((i + rand()) * (MAX - MIN + 1)) / TOTAL)
-    const pool = data.byLen[n]
-    let w
-    do w = pool[Math.floor(rand() * pool.length)]
-    while (out.has(w))
-    out.add(w)
-  }
-  return [...out].map((word) => ({ word, tiles: shuffle(word, rand, (s) => data.valid.has(s)) }))
+  return LENS.map((n) => data.byLen[n][Math.floor(rand() * data.byLen[n].length)]).map((word) => ({ word, tiles: shuffle(word, rand, (s) => data.valid.has(s)) }))
 }
 
 const emoji = (r) => (r.pass ? '⬜' : !r.ok ? '🟥' : r.t < 10 ? '🟩' : r.t < 20 ? '🟨' : '🟧')
@@ -57,6 +46,8 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
   const [shuffled, setShuffled] = useState(false)
   const [wrong, setWrong] = useState(false)
   const [start] = useState(() => Date.now())
+  const [secs, setSecs] = useState(TIME) // halved by the hint; Countdown restarts when it changes
+  const lock = secs < TIME ? 1 : 0 // the hinted first letter can't be removed
 
   function add(i) {
     if (wrong || picked.includes(i)) return
@@ -68,13 +59,19 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
     setWrong(true)
     setTimeout(() => setWrong(false), 400)
   }
-  const back = () => !wrong && setPicked(picked.slice(0, -1))
-  const clear = () => !wrong && setPicked([])
+  const back = () => !wrong && picked.length > lock && setPicked(picked.slice(0, -1))
+  const clear = () => !wrong && setPicked(picked.slice(0, lock))
   function reshuffle() {
     if (shuffled) return
+    const next = shuffle(tiles, Math.random, (s) => s === tiles.join(''))
     setShuffled(true)
-    setPicked([])
-    setTiles(shuffle(tiles, Math.random, (s) => s === tiles.join('')))
+    setTiles(next)
+    setPicked(lock ? [next.indexOf(word[0])] : [])
+  }
+  function hint() {
+    if (lock || wrong) return
+    setSecs(Math.max(1, Math.ceil((TIME * 1000 - (Date.now() - start)) / 2000)))
+    setPicked([tiles.indexOf(word[0])])
   }
 
   const keyRef = useRef()
@@ -99,12 +96,15 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
   const tile = 'w-12 h-12 sm:w-14 sm:h-14 rounded-lg flex items-center justify-center font-display text-2xl font-bold uppercase'
   return (
     <div className="flex flex-col items-center gap-5">
-      <Countdown secs={TIME} onEnd={() => onDone({ ok: false })} />
+      <div className="flex items-center gap-2">
+        <Countdown secs={secs} onEnd={() => onDone({ ok: false })} />
+        {lock > 0 && <span className="text-sm text-accent font-semibold animate-slide-up">💡 Waktu dipotong setengah</span>}
+      </div>
       <div className={`flex flex-wrap justify-center gap-1.5 ${wrong ? 'animate-shake' : ''}`}>
         {tiles.map((_, k) => {
           const j = picked[k]
           return (
-            <button key={k} onClick={back} className={`${tile} border-2 ${j != null ? (wrong ? 'border-red-500 text-red-500' : 'border-accent text-ink') : 'border-ink/15'}`}>
+            <button key={k} onClick={back} className={`${tile} border-2 ${k < lock ? 'border-accent bg-accent text-white' : j != null ? (wrong ? 'border-red-500 text-red-500' : 'border-accent text-ink') : 'border-ink/15'}`}>
               {j != null && tiles[j]}
             </button>
           )
@@ -116,8 +116,9 @@ function Word({ word, tiles: initialTiles, valid, onDone }) {
         ))}
       </div>
       <div className="flex flex-wrap justify-center gap-2">
-        <button onClick={back} disabled={!picked.length} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">⌫ Hapus</button>
-        <button onClick={clear} disabled={!picked.length} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">✕ Kosongkan</button>
+        <button onClick={back} disabled={picked.length <= lock} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">⌫ Hapus</button>
+        <button onClick={clear} disabled={picked.length <= lock} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">✕ Kosongkan</button>
+        <button onClick={hint} disabled={lock > 0} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">💡 Huruf pertama (−½ waktu)</button>
         <button onClick={reshuffle} disabled={shuffled} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink disabled:opacity-40">🔀 Acak {shuffled ? '(0)' : '(1)'}</button>
         <button onClick={() => onDone({ ok: false, pass: true })} className="border border-ink/20 px-4 py-2 rounded-lg font-semibold text-ink">⏭ Lewati</button>
       </div>
@@ -144,8 +145,7 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
   }
 
   async function share() {
-    const rows = [0, 6, 12].map((i) => results.slice(i, i + 6).map(emoji).join('')).join('\n')
-    const text = `🔤 AcakKata ${label}\n${found}/${TOTAL}\n${rows}\n${location.origin}/games/acakkata`
+    const text = `🔤 AcakKata ${label}\n${found}/${TOTAL}\n${results.map(emoji).join('')}\n${location.origin}/games/acakkata`
     try {
       if (navigator.share) return await navigator.share({ text })
       await navigator.clipboard.writeText(text)
@@ -192,7 +192,7 @@ function Game({ data, words, initial = [], onChange, onRestart, label }) {
 
 function Daily({ data }) {
   const date = today()
-  const key = `acakkata-v6-${date}`
+  const key = `acakkata-v7-${date}`
   const words = useMemo(() => pick(data, `acak-${date}`), [data, date])
   return <Game data={data} words={words} initial={load(key) || []} onChange={(r) => save(key, r)} label={date} />
 }
