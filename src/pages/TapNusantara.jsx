@@ -167,6 +167,12 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
     const ext = createEmpty()
     for (const [a, r] of shown) {
       if (!r || !shapes) continue
+      // While revealing a round, tint the rest of the answer's province underneath it.
+      if (!done) places.forEach(([, pr], i) => {
+        if (pr !== a.province || i === a.i) return
+        const f = new Feature(new MultiPolygon(shapes[i]).transform('EPSG:4326', 'EPSG:3857')); f.setStyle(provArea)
+        source.addFeature(f)
+      })
       const area = new Feature(new MultiPolygon(shapes[a.i]).transform('EPSG:4326', 'EPSG:3857')); area.setStyle(areaStyle)
       const name = new Feature(new Point(labelAt(area.getGeometry()))); name.setStyle(labelStyle(a.name))
       source.addFeatures([area, name])
@@ -193,8 +199,9 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
     let round = { guess: null, km: null, score: 0 }
     if (p) {
       const { km, at } = locate(p, shapes[answers[cur].i])
-      const prov = km > 0 && places.some(([, pr], i) => pr === answers[cur].province && locate(p, shapes[i]).km === 0)
-      round = { guess: p, at, km: Math.round(km), prov, score: scoreOf(km, prov) }
+      const hit = km > 0 ? shapes.findIndex((mp) => locate(p, mp).km === 0) : answers[cur].i
+      const prov = km > 0 && places[hit]?.[1] === answers[cur].province
+      round = { guess: p, at, km: Math.round(km), prov, hit, score: scoreOf(km, prov) }
     }
     const next = [...rounds, round]
     setRounds(next)
@@ -291,6 +298,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
                   </p>
                 )}
                 <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Waktu habis</b> : r.km ? <><b>{r.km} km</b> meleset{r.prov && <span className="text-green-600"> · provinsi benar ✓</span>}</> : <b>Tepat di dalam!</b>} · <b>+{r.score}</b></p>
+                {r.km > 0 && r.hit != null && <p className="basis-full text-xs text-ink/60">📍 Pin kamu di {r.hit >= 0 ? <b>{places[r.hit][0]}, {places[r.hit][1]}</b> : 'laut / luar wilayah'}</p>}
                 <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Lanjut →' : 'Lihat hasil'}</button>
               </>
             ) : (
