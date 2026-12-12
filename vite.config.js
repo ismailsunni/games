@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
 import { games } from './src/data/games.js'
 
 const SITE = 'https://ismailsunni.id/games/'
@@ -32,7 +33,10 @@ function staticPages() {
 }
 
 // https://vite.dev/config/
+const VERSION = `${execSync('git rev-parse --short HEAD').toString().trim()} · ${new Date().toISOString().slice(0, 10)}`
+
 export default defineConfig({
+  define: { 'import.meta.env.VITE_VERSION': JSON.stringify(VERSION) },
   plugins: [
     react(),
     staticPages(),
