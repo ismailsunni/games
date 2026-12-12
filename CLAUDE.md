@@ -94,6 +94,8 @@ npm run lint      # ESLint
 - Push commits to `main` branch → GH Actions builds and deploys to GitHub Pages
 - Workflow: `.github/workflows/deploy.yml`
 - To deploy: `git push origin main` — that's it
+- Version: `vite.config.js` defines `import.meta.env.VITE_VERSION` as `<short commit> · <build date>`. `<Version lang=... />` (`src/components/Version.jsx`) shows it with a "Check for update" button that applies a new deploy in place; it sits in every "How to play" sheet and the home page footer.
+- Updates (PWA, `registerType: 'prompt'`): `UpdateToast` in `App.jsx` checks hourly and on refocus, shows "Update available", and applies a pending update on the next route change so games aren't interrupted.
 
 ## Notes
 
