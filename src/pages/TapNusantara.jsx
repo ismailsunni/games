@@ -76,7 +76,7 @@ function locate(p, mp) {
 }
 
 // A guess inside the right province counts as half the distance.
-const scoreOf = (km, sameProv) => Math.round(100 * Math.exp(-km / (sameProv ? 300 : 150)))
+const scoreOf = (km, sameProv) => Math.round(100 * Math.exp(-km / (sameProv ? 500 : 250)))
 const emoji = (s) => (s >= 80 ? '🟩' : s >= 50 ? '🟨' : s >= 20 ? '🟧' : '🟥')
 const tint = (s) => (s >= 80 ? 'bg-green-500' : s >= 50 ? 'bg-yellow-400' : s >= 20 ? 'bg-orange-500' : 'bg-red-500')
 
