@@ -246,7 +246,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
   const a = answers[Math.min(cur, ROUNDS - 1)]
   const r = rounds[cur]
   const btn = 'bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 disabled:opacity-40'
-  const dist = (r) => (r.km == null ? 'waktu habis' : r.km ? `${r.km} km${r.prov ? ' · provinsi benar' : ''}` : 'tepat di dalam')
+  const dist = (r) => (r.km == null ? 'waktu habis' : r.km ? `${r.km} km` : 'tepat di dalam')
   const fact = useFact(revealed ? a.name : null)
 
   return (
@@ -281,7 +281,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
             {done ? (
               <>
                 <ul className="basis-full text-sm text-ink/70 max-h-32 overflow-y-auto">
-                  {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className="text-ink">{rounds[i].score}</b></li>)}
+                  {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className={rounds[i].prov ? 'text-green-600' : 'text-ink'} title={rounds[i].prov ? 'Provinsi benar' : undefined}>{rounds[i].score}</b></li>)}
                 </ul>
                 {!onRestart && <div className="basis-full"><NextDaily /></div>}
                 <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-ink/40 text-sm">/{ROUNDS * 100}</span></p>
