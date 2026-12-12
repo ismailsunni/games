@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTheme } from '../hooks/useTheme'
+import Version from '../components/Version'
 import { games, requestUrl } from '../data/games'
 
 const categories = ['All', ...new Set(games.map((g) => g.category))]
@@ -130,6 +131,7 @@ export default function GameList() {
       <footer className="border-t border-ink/10 px-6 py-8 text-center text-ink/40 text-sm">
         OrbIS · Play the world · by{' '}
         <a href="https://github.com/ismailsunni" className="hover:text-accent">ismailsunni</a>
+        <Version className="mt-2 justify-center" />
       </footer>
     </div>
   )
