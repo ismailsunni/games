@@ -34,7 +34,9 @@ const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)) } 
 // (columns 4-5, scripts/build-wilayah-pop.js); round N draws from the Nth fifth.
 // Dailies before TIERED_FROM keep the old uniform pick, so a day already played keeps its answers.
 const TIERED_FROM = '2026-12-15'
-const fame = ([, , , , pop, km2]) => Math.log(pop) + 0.3 * Math.log(pop / km2)
+// Famous despite few people (tourism etc.): always in round 1.
+const FAMOUS = new Set(['Kota Bukittinggi', 'Kab. Raja Ampat'])
+const fame = ([name, , , , pop, km2]) => (FAMOUS.has(name) ? Infinity : Math.log(pop) + 0.3 * Math.log(pop / km2))
 const byFame = [...places.keys()].sort((a, b) => fame(places[b]) - fame(places[a]))
 const TIERS = Array.from({ length: ROUNDS }, (_, k) => byFame.slice(Math.floor((k * places.length) / ROUNDS), Math.floor(((k + 1) * places.length) / ROUNDS)))
 
