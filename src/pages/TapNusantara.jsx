@@ -30,15 +30,27 @@ const today = () => new Date().toLocaleDateString('en-CA')
 const load = (key) => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
 const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* ignore */ } }
 
-function pick(seed) {
+// Easy → hard: rank places by how well known they likely are, population with a boost for dense (urban) places
+// (columns 4-5, scripts/build-wilayah-pop.js); round N draws from the Nth fifth.
+// Dailies before TIERED_FROM keep the old uniform pick, so a day already played keeps its answers.
+const TIERED_FROM = '2026-12-15'
+const fame = ([, , , , pop, km2]) => Math.log(pop) + 0.3 * Math.log(pop / km2)
+const byFame = [...places.keys()].sort((a, b) => fame(places[b]) - fame(places[a]))
+const TIERS = Array.from({ length: ROUNDS }, (_, k) => byFame.slice(Math.floor((k * places.length) / ROUNDS), Math.floor(((k + 1) * places.length) / ROUNDS)))
+
+function pick(seed, tiered = true) {
   let h = 2166136261
   for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
   const rand = () => {
     h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)
     return ((h ^= h >>> 16) >>> 0) / 4294967296
   }
-  const out = new Set()
-  while (out.size < ROUNDS) out.add(Math.floor(rand() * places.length))
+  let out
+  if (tiered) out = TIERS.map((t) => t[Math.floor(rand() * t.length)])
+  else {
+    out = new Set()
+    while (out.size < ROUNDS) out.add(Math.floor(rand() * places.length))
+  }
   return [...out].map((i) => ({ i, name: places[i][0], province: places[i][1] }))
 }
 
@@ -328,7 +340,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
 function Daily() {
   const date = today()
   const key = `tapnusantara-v2-${date}`
-  const answers = useMemo(() => pick(`tap-${date}`), [date])
+  const answers = useMemo(() => pick(`tap-${date}`, date >= TIERED_FROM), [date])
   return <Game answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} date={date} label={date} />
 }
 
@@ -509,6 +521,7 @@ const help = (
       <li>Ketuk untuk menaruh pin, ketuk lagi untuk memindah, tahan untuk mengunci.</li>
       <li>Maksimal 100 poin per tempat: di dalam batas wilayah dapat penuh, makin jauh makin sedikit.</li>
       <li>Kalau pin jatuh di provinsi yang benar, minimal 40 poin; di pulau besar yang benar (Sumatera, Jawa, Kalimantan, Sulawesi, Bali &amp; Nusa Tenggara, Maluku, Papua), minimal 20.</li>
+      <li>Makin ke belakang makin sulit: ronde 1 tempat terkenal, ronde {ROUNDS} tempat yang jarang terdengar (diurutkan dari jumlah &amp; kepadatan penduduk, data <a href="https://www.worldpop.org" className="underline hover:text-accent">WorldPop</a>, CC BY 4.0).</li>
       <li>Setiap ronde ada fakta menarik dari Wikipedia.</li>
       <li><b>Belajar</b>: jelajahi semua kab/kota di peta, cari provinsi atau tempat, dan ketuk untuk melihat faktanya. 🎲 Tur mengunjungi 10 tempat acak; ▶ memutarnya otomatis.</li>
     </ul>
