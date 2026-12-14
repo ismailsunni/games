@@ -75,8 +75,19 @@ function locate(p, mp) {
   return inside ? { km: 0 } : { km: distKm(p, at), at }
 }
 
-// A guess inside the right province counts as half the distance.
-const scoreOf = (km, sameProv) => Math.round(100 * Math.exp(-km / (sameProv ? 500 : 250)))
+const ISLANDS = {
+  Sumatera: 'Aceh,Sumatera Utara,Sumatera Barat,Riau,Kepulauan Riau,Jambi,Bengkulu,Sumatera Selatan,Kepulauan Bangka Belitung,Lampung',
+  Jawa: 'DKI Jakarta,Banten,Jawa Barat,Jawa Tengah,DI Yogyakarta,Jawa Timur',
+  Kalimantan: 'Kalimantan Barat,Kalimantan Tengah,Kalimantan Selatan,Kalimantan Timur,Kalimantan Utara',
+  Sulawesi: 'Sulawesi Utara,Gorontalo,Sulawesi Tengah,Sulawesi Barat,Sulawesi Selatan,Sulawesi Tenggara',
+  'Bali & Nusa Tenggara': 'Bali,Nusa Tenggara Barat,Nusa Tenggara Timur',
+  Maluku: 'Maluku,Maluku Utara',
+  Papua: 'Papua,Papua Barat,Papua Barat Daya,Papua Tengah,Papua Pegunungan,Papua Selatan',
+}
+const islandOf = Object.fromEntries(Object.entries(ISLANDS).flatMap(([g, ps]) => ps.split(',').map((p) => [p, g])))
+
+// Distance decay, with a floor for landing in the right province (40) or island group (20).
+const scoreOf = (km, prov, island) => Math.max(Math.round(100 * Math.exp(-km / 400)), prov ? 40 : island ? 20 : 0)
 const emoji = (s) => (s >= 80 ? '🟩' : s >= 50 ? '🟨' : s >= 20 ? '🟧' : '🟥')
 const tint = (s) => (s >= 80 ? 'bg-green-500' : s >= 50 ? 'bg-yellow-400' : s >= 20 ? 'bg-orange-500' : 'bg-red-500')
 
@@ -201,7 +212,8 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
       const { km, at } = locate(p, shapes[answers[cur].i])
       const hit = km > 0 ? shapes.findIndex((mp) => locate(p, mp).km === 0) : answers[cur].i
       const prov = km > 0 && places[hit]?.[1] === answers[cur].province
-      round = { guess: p, at, km: Math.round(km), prov, hit, score: scoreOf(km, prov) }
+      const island = km > 0 && !prov && islandOf[places[hit]?.[1]] === islandOf[answers[cur].province]
+      round = { guess: p, at, km: Math.round(km), prov, island, hit, score: scoreOf(km, prov, island) }
     }
     const next = [...rounds, round]
     setRounds(next)
@@ -281,7 +293,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
             {done ? (
               <>
                 <ul className="basis-full text-sm text-ink/70 max-h-32 overflow-y-auto">
-                  {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className={rounds[i].prov ? 'text-green-600' : 'text-ink'} title={rounds[i].prov ? 'Provinsi benar' : undefined}>{rounds[i].score}</b></li>)}
+                  {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className={rounds[i].prov ? 'text-green-600' : rounds[i].island ? 'text-sky-600' : 'text-ink'} title={rounds[i].prov ? 'Provinsi benar' : rounds[i].island ? 'Pulau benar' : undefined}>{rounds[i].score}</b></li>)}
                 </ul>
                 {!onRestart && <div className="basis-full"><NextDaily /></div>}
                 <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-ink/40 text-sm">/{ROUNDS * 100}</span></p>
@@ -297,7 +309,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
                     💡 {fact} <a href={`https://id.wikipedia.org/wiki/${encodeURIComponent(wikiTitle(a.name))}`} target="_blank" rel="noreferrer" className="underline hover:text-accent">Wikipedia</a>
                   </p>
                 )}
-                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Waktu habis</b> : r.km ? <><b>{r.km} km</b> meleset{r.prov && <span className="text-green-600"> · provinsi benar ✓</span>}</> : <b>Tepat di dalam!</b>} · <b>+{r.score}</b></p>
+                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Waktu habis</b> : r.km ? <><b>{r.km} km</b> meleset{r.prov && <span className="text-green-600"> · provinsi benar ✓</span>}{r.island && <span className="text-sky-600"> · {islandOf[a.province]} ✓</span>}</> : <b>Tepat di dalam!</b>} · <b>+{r.score}</b></p>
                 {r.km > 0 && r.hit != null && <p className="basis-full text-xs text-ink/60">📍 Pin kamu di {r.hit >= 0 ? <b>{places[r.hit][0]}, {places[r.hit][1]}</b> : 'laut / luar wilayah'}</p>}
                 <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Lanjut →' : 'Lihat hasil'}</button>
               </>
@@ -496,7 +508,7 @@ const help = (
     <ul>
       <li>Ketuk untuk menaruh pin, ketuk lagi untuk memindah, tahan untuk mengunci.</li>
       <li>Maksimal 100 poin per tempat: di dalam batas wilayah dapat penuh, makin jauh makin sedikit.</li>
-      <li>Kalau pin jatuh di provinsi yang benar, jaraknya dihitung setengah.</li>
+      <li>Kalau pin jatuh di provinsi yang benar, minimal 40 poin; di pulau besar yang benar (Sumatera, Jawa, Kalimantan, Sulawesi, Bali &amp; Nusa Tenggara, Maluku, Papua), minimal 20.</li>
       <li>Setiap ronde ada fakta menarik dari Wikipedia.</li>
       <li><b>Belajar</b>: jelajahi semua kab/kota di peta, cari provinsi atau tempat, dan ketuk untuk melihat faktanya. 🎲 Tur mengunjungi 10 tempat acak; ▶ memutarnya otomatis.</li>
     </ul>
