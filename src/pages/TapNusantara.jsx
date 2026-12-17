@@ -22,6 +22,8 @@ import StatsButton from '../components/Stats'
 import { useRecord } from '../utils/stats'
 
 const ROUNDS = 5
+const MULT = [1, 1, 2, 3, 3] // like maptap: harder rounds count more
+const MAX = 100 * MULT.reduce((a, b) => a + b)
 const TIME = 30
 const HOLD_MS = 600
 const INDONESIA = transformExtent([94, -11.5, 141.5, 6.5], 'EPSG:4326', 'EPSG:3857')
@@ -177,7 +179,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
   useEffect(() => { loadShapes().then(setShapes) }, [])
   const done = cur >= ROUNDS
   const revealed = rounds.length > cur
-  const total = rounds.reduce((s, r) => s + r.score, 0)
+  const total = rounds.reduce((s, r, i) => s + r.score * MULT[i], 0)
   useRecord('tapnusantara', date, done, total)
   const playing = !revealed && !done && !!shapes
   const map = useMap(mapRef, (p) => playing && setPin(p))
@@ -260,7 +262,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
   }
 
   async function share() {
-    const text = `📍 TapNusantara ${label}\n${total}/${ROUNDS * 100}\n${rounds.map((r) => emoji(r.score)).join('')}\n${location.origin}/games/tapnusantara`
+    const text = `📍 TapNusantara ${label}\n${rounds.map((r) => emoji(r.score) + r.score).join(' ')}\nTotal ${total}/${MAX}\n${location.origin}/games/tapnusantara`
     try {
       if (navigator.share) return await navigator.share({ text })
       await navigator.clipboard.writeText(text)
@@ -282,7 +284,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
           <p className="font-display text-xl font-bold text-ink">🏁 Hasil</p>
         ) : (
           <div>
-            <p className="text-xs text-ink/50">Ronde {cur + 1}/{ROUNDS}{revealed && ` · ${a.province}`}</p>
+            <p className="text-xs text-ink/50">Ronde {cur + 1}/{ROUNDS}{MULT[cur] > 1 && <b className="text-accent"> ×{MULT[cur]}</b>}{revealed && ` · ${a.province}`}</p>
             <p className="font-display text-xl sm:text-2xl font-bold text-ink">{a.name}</p>
           </div>
         )}
@@ -307,10 +309,10 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
             {done ? (
               <>
                 <ul className="basis-full text-sm text-ink/70 max-h-32 overflow-y-auto">
-                  {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className={rounds[i].prov ? 'text-green-600' : rounds[i].island ? 'text-sky-600' : 'text-ink'} title={rounds[i].prov ? 'Provinsi benar' : rounds[i].island ? 'Pulau benar' : undefined}>{rounds[i].score}</b></li>)}
+                  {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className={rounds[i].prov ? 'text-green-600' : rounds[i].island ? 'text-sky-600' : 'text-ink'} title={rounds[i].prov ? 'Provinsi benar' : rounds[i].island ? 'Pulau benar' : undefined}>{rounds[i].score}{MULT[i] > 1 && ` ×${MULT[i]}`}</b></li>)}
                 </ul>
                 {!onRestart && <div className="basis-full"><NextDaily /></div>}
-                <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-ink/40 text-sm">/{ROUNDS * 100}</span></p>
+                <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-ink/40 text-sm">/{MAX}</span></p>
                 <div className="flex gap-2">
                   <button onClick={share} className={btn}>{copied ? '✅ Tersalin!' : '📤 Bagikan'}</button>
                   {onRestart && <button onClick={onRestart} className="border border-ink/20 bg-surface px-4 py-2 rounded-lg font-semibold text-ink hover:border-accent">Main lagi</button>}
@@ -323,7 +325,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
                     💡 {fact} <a href={`https://id.wikipedia.org/wiki/${encodeURIComponent(wikiTitle(a.name))}`} target="_blank" rel="noreferrer" className="underline hover:text-accent">Wikipedia</a>
                   </p>
                 )}
-                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Waktu habis</b> : r.km ? <><b>{r.km} km</b> meleset{r.prov && <span className="text-green-600"> · provinsi benar ✓</span>}{r.island && <span className="text-sky-600"> · {islandOf[a.province]} ✓</span>}</> : <b>Tepat di dalam!</b>} · <b>+{r.score}</b></p>
+                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Waktu habis</b> : r.km ? <><b>{r.km} km</b> meleset{r.prov && <span className="text-green-600"> · provinsi benar ✓</span>}{r.island && <span className="text-sky-600"> · {islandOf[a.province]} ✓</span>}</> : <b>Tepat di dalam!</b>} · <b>+{r.score}{MULT[cur] > 1 && ` ×${MULT[cur]} = ${r.score * MULT[cur]}`}</b></p>
                 {r.km > 0 && r.hit != null && <p className="basis-full text-xs text-ink/60">📍 Pin kamu di {r.hit >= 0 ? <b>{places[r.hit][0]}, {places[r.hit][1]}</b> : 'laut / luar wilayah'}</p>}
                 <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Lanjut →' : 'Lihat hasil'}</button>
               </>
@@ -524,6 +526,7 @@ const help = (
       <li>Maksimal 100 poin per tempat: di dalam batas wilayah dapat penuh, makin jauh makin sedikit.</li>
       <li>Kalau pin jatuh di provinsi yang benar, minimal 40 poin; di pulau besar yang benar (Sumatera, Jawa, Kalimantan, Sulawesi, Bali &amp; Nusa Tenggara, Maluku, Papua), minimal 20.</li>
       <li>Makin ke belakang makin sulit: ronde 1 tempat terkenal, ronde {ROUNDS} tempat yang jarang terdengar (diurutkan dari jumlah &amp; kepadatan penduduk, data <a href="https://www.worldpop.org" className="underline hover:text-accent">WorldPop</a>, CC BY 4.0).</li>
+      <li>Poin ronde yang lebih sulit dikali: ronde 1–2 ×1, ronde 3 ×2, ronde 4–5 ×3. Total maksimal {MAX}.</li>
       <li>Setiap ronde ada fakta menarik dari Wikipedia.</li>
       <li><b>Belajar</b>: jelajahi semua kab/kota di peta, cari provinsi atau tempat, dan ketuk untuk melihat faktanya. 🎲 Tur mengunjungi 10 tempat acak; ▶ memutarnya otomatis.</li>
     </ul>
@@ -535,7 +538,7 @@ export default function TapNusantara() {
   const [mode, setMode] = useState('daily')
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} lang="id" title="📍 TapNusantara"><StatsButton id="tapnusantara" max={ROUNDS * 100} note={`Skor dari ${ROUNDS * 100}.`} /></AppHeader>
+      <AppHeader help={help} lang="id" title="📍 TapNusantara"><StatsButton id="tapnusantara" max={MAX} note={`Skor dari ${MAX}.`} /></AppHeader>
       <main className="max-w-5xl mx-auto px-4 pt-4">
         <div className="flex justify-end mb-3">
           <div className="shrink-0 flex rounded-lg border border-ink/10 overflow-hidden text-sm">
