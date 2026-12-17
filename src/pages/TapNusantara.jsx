@@ -104,7 +104,7 @@ const islandOf = Object.fromEntries(Object.entries(ISLANDS).flatMap(([g, ps]) =>
 
 // Distance decay, with a floor for landing in the right province (40) or island group (20).
 const scoreOf = (km, prov, island) => Math.max(Math.round(100 * Math.exp(-km / 400)), prov ? 40 : island ? 20 : 0)
-const emoji = (s) => (s >= 100 ? '🎯' : s >= 90 ? '🏆' : s >= 75 ? '🎉' : s >= 60 ? '😁' : s >= 40 ? '🙂' : s >= 20 ? '😐' : s > 0 ? '😬' : '😭')
+const emoji = (s) => (s >= 100 ? '🎯' : s >= 90 ? '🏆' : s >= 75 ? '🎉' : s >= 60 ? '😎' : s >= 40 ? '🤔' : s >= 20 ? '🙈' : s > 0 ? '🫠' : '💀')
 const tint = (s) => (s >= 80 ? 'bg-green-500' : s >= 50 ? 'bg-yellow-400' : s >= 20 ? 'bg-orange-500' : 'bg-red-500')
 
 // A bit of trivia from Indonesian Wikipedia, skipping the "X adalah kabupaten di provinsi Y" opener when there's more.
@@ -345,7 +345,7 @@ function Daily() {
   const date = today()
   const key = `tapnusantara-v2-${date}`
   const answers = useMemo(() => pick(`tap-${date}`, date >= TIERED_FROM), [date])
-  return <Game answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} date={date} label={date} />
+  return <Game answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} date={date} label={new Date(`${date}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} />
 }
 
 function Practice() {
