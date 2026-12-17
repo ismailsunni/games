@@ -345,7 +345,7 @@ function Daily() {
   const date = today()
   const key = `tapnusantara-v2-${date}`
   const answers = useMemo(() => pick(`tap-${date}`, date >= TIERED_FROM), [date])
-  return <Game answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} date={date} label={new Date(`${date}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} />
+  return <Game answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} date={date} label={new Date(`${date}T00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} />
 }
 
 function Practice() {
