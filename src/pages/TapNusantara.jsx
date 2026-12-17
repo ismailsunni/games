@@ -26,6 +26,8 @@ const MULT = [1, 1, 2, 3, 3] // like maptap: harder rounds count more
 const MAX = 100 * MULT.reduce((a, b) => a + b)
 const TIME = 30
 const HOLD_MS = 600
+const FAST = 5 // seconds: a guess this quick (and ≥ 85 points) earns ⚡
+const quick = (start) => Date.now() - start < FAST * 1000
 const INDONESIA = transformExtent([94, -11.5, 141.5, 6.5], 'EPSG:4326', 'EPSG:3857')
 
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -104,7 +106,8 @@ const islandOf = Object.fromEntries(Object.entries(ISLANDS).flatMap(([g, ps]) =>
 
 // Distance decay, with a floor for landing in the right province (40) or island group (20).
 const scoreOf = (km, prov, island) => Math.max(Math.round(100 * Math.exp(-km / 400)), prov ? 40 : island ? 20 : 0)
-const emoji = (s) => (s ? [...'🥶🫠🙈😅🤔👍😎🎉⚡🔥🎯'][Math.floor(s / 10)] : '💀') // per 10 points
+const emoji = (s) => (s ? [...'🥶🫠🙈😅🤔👍😎🎉🤩🔥🎯'][Math.floor(s / 10)] : '💀') // per 10 points
+const mark = (r) => (r.fast ? '⚡' : '') + emoji(r.score)
 const tint = (s) => (s >= 80 ? 'bg-green-500' : s >= 50 ? 'bg-yellow-400' : s >= 20 ? 'bg-orange-500' : 'bg-red-500')
 
 // A bit of trivia from Indonesian Wikipedia, skipping the "X adalah kabupaten di provinsi Y" opener when there's more.
@@ -221,6 +224,9 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
     if (!isEmpty(ext)) view.fit(ext, { padding: [60, 40, done ? 200 : 140, 40], maxZoom: 8, duration: 500 })
   }, [map, shapes, answers, rounds, cur, pin, revealed, done])
 
+  const started = useRef(0)
+  useEffect(() => { if (playing) started.current = Date.now() }, [playing, cur])
+
   function confirm(p) {
     cancelHold()
     let round = { guess: null, km: null, score: 0 }
@@ -230,6 +236,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
       const prov = km > 0 && places[hit]?.[1] === answers[cur].province
       const island = km > 0 && !prov && islandOf[places[hit]?.[1]] === islandOf[answers[cur].province]
       round = { guess: p, at, km: Math.round(km), prov, island, hit, score: scoreOf(km, prov, island) }
+      round.fast = round.score >= 85 && quick(started.current)
     }
     const next = [...rounds, round]
     setRounds(next)
@@ -262,7 +269,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
   }
 
   async function share() {
-    const text = `📍 TapNusantara ${label}\n${rounds.map((r) => r.score + emoji(r.score)).join(' ')}\nTotal ${total}/${MAX}\n${location.origin}/games/tapnusantara`
+    const text = `📍 TapNusantara ${label}\n${rounds.map((r) => r.score + mark(r)).join(' ')}\nTotal ${total}/${MAX}\n${location.origin}/games/tapnusantara`
     try {
       if (navigator.share) return await navigator.share({ text })
       await navigator.clipboard.writeText(text)
@@ -309,7 +316,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
             {done ? (
               <>
                 <ul className="basis-full text-sm text-ink/70 max-h-32 overflow-y-auto">
-                  {answers.map((x, i) => <li key={x.name}>{emoji(rounds[i].score)} {x.name} — {dist(rounds[i])} · <b className={rounds[i].prov ? 'text-green-600' : rounds[i].island ? 'text-sky-600' : 'text-ink'} title={rounds[i].prov ? 'Provinsi benar' : rounds[i].island ? 'Pulau benar' : undefined}>{rounds[i].score}{MULT[i] > 1 && ` ×${MULT[i]}`}</b></li>)}
+                  {answers.map((x, i) => <li key={x.name}>{mark(rounds[i])} {x.name} — {dist(rounds[i])} · <b className={rounds[i].prov ? 'text-green-600' : rounds[i].island ? 'text-sky-600' : 'text-ink'} title={rounds[i].prov ? 'Provinsi benar' : rounds[i].island ? 'Pulau benar' : undefined}>{rounds[i].score}{MULT[i] > 1 && ` ×${MULT[i]}`}</b></li>)}
                 </ul>
                 {!onRestart && <div className="basis-full"><NextDaily /></div>}
                 <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-ink/40 text-sm">/{MAX}</span></p>
@@ -325,7 +332,7 @@ function Game({ answers, initial = [], onChange, date = null, onRestart, label }
                     💡 {fact} <a href={`https://id.wikipedia.org/wiki/${encodeURIComponent(wikiTitle(a.name))}`} target="_blank" rel="noreferrer" className="underline hover:text-accent">Wikipedia</a>
                   </p>
                 )}
-                <p className="text-ink">{emoji(r.score)} {r.km == null ? <b>⏰ Waktu habis</b> : r.km ? <><b>{r.km} km</b> meleset{r.prov && <span className="text-green-600"> · provinsi benar ✓</span>}{r.island && <span className="text-sky-600"> · {islandOf[a.province]} ✓</span>}</> : <b>Tepat di dalam!</b>} · <b>+{r.score}{MULT[cur] > 1 && ` ×${MULT[cur]} = ${r.score * MULT[cur]}`}</b></p>
+                <p className="text-ink">{mark(r)} {r.km == null ? <b>⏰ Waktu habis</b> : r.km ? <><b>{r.km} km</b> meleset{r.prov && <span className="text-green-600"> · provinsi benar ✓</span>}{r.island && <span className="text-sky-600"> · {islandOf[a.province]} ✓</span>}</> : <b>Tepat di dalam!</b>} · <b>+{r.score}{MULT[cur] > 1 && ` ×${MULT[cur]} = ${r.score * MULT[cur]}`}</b></p>
                 {r.km > 0 && r.hit != null && <p className="basis-full text-xs text-ink/60">📍 Pin kamu di {r.hit >= 0 ? <b>{places[r.hit][0]}, {places[r.hit][1]}</b> : 'laut / luar wilayah'}</p>}
                 <button onClick={nextRound} className={btn}>{cur + 1 < ROUNDS ? 'Lanjut →' : 'Lihat hasil'}</button>
               </>
@@ -527,6 +534,7 @@ const help = (
       <li>Kalau pin jatuh di provinsi yang benar, minimal 40 poin; di pulau besar yang benar (Sumatera, Jawa, Kalimantan, Sulawesi, Bali &amp; Nusa Tenggara, Maluku, Papua), minimal 20.</li>
       <li>Makin ke belakang makin sulit: ronde 1 tempat terkenal, ronde {ROUNDS} tempat yang jarang terdengar (diurutkan dari jumlah &amp; kepadatan penduduk, data <a href="https://www.worldpop.org" className="underline hover:text-accent">WorldPop</a>, CC BY 4.0).</li>
       <li>Poin ronde yang lebih sulit dikali: ronde 1–2 ×1, ronde 3 ×2, ronde 4–5 ×3. Total maksimal {MAX}.</li>
+      <li>⚡ untuk tebakan kilat: di bawah {FAST} detik dengan skor minimal 85.</li>
       <li>Setiap ronde ada fakta menarik dari Wikipedia.</li>
       <li><b>Belajar</b>: jelajahi semua kab/kota di peta, cari provinsi atau tempat, dan ketuk untuk melihat faktanya. 🎲 Tur mengunjungi 10 tempat acak; ▶ memutarnya otomatis.</li>
     </ul>
