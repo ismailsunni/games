@@ -27,6 +27,7 @@ import AcakKata from './pages/AcakKata'
 import SilangKata from './pages/SilangKata'
 import Make24 from './pages/Make24'
 import MapFC from './pages/MapFC'
+import LogoFC from './pages/LogoFC'
 
 function UpdateToast({ route }) {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
@@ -87,6 +88,7 @@ export default function App() {
   else if (route === '/silangkata') page = <SilangKata />
   else if (route === '/make24') page = <Make24 />
   else if (route === '/mapfc') page = <MapFC />
+  else if (route === '/logofc') page = <LogoFC />
   else page = <GameList />
 
   return (

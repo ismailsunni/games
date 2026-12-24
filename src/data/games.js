@@ -1,5 +1,16 @@
 export const games = [
   {
+    id: 'logofc',
+    name: 'Logo FC',
+    description: 'Name the football club from a zoomed-in piece of its logo, then pick its stadium. Five clubs a day, with packs for the world, Europe, the big 5 leagues, Indonesia and more.',
+    emoji: '🛡️',
+    href: '/games/logofc',
+    category: 'Sports',
+    tile: 'from-indigo-400 to-blue-800',
+    badge: 'New',
+    daily: true,
+  },
+  {
     id: 'mapfc',
     name: 'Map FC',
     description: 'See a football club logo, tap where its stadium is on the map. Five clubs a day, with packs for the world, Europe, the big 5 leagues, Indonesia and more.',

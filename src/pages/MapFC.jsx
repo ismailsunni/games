@@ -14,60 +14,15 @@ import { boundingExtent, buffer, getWidth } from 'ol/extent'
 import { fromLonLat, toLonLat } from 'ol/proj'
 import { getDistance } from 'ol/sphere'
 import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style'
-import data from '../data/clubs.json'
-import AppHeader from '../components/AppHeader'
+import ClubGame, { ShareButton } from '../components/ClubGame'
 import Countdown from '../components/Countdown'
 import NextDaily from '../components/NextDaily'
-import { rng, shuffle } from '../utils/rng'
+import { LEAGUES, MAX, MULT, PACKS, ROUNDS, emoji, inPack, logo, tint } from '../utils/clubs'
 
-const MULT = [1, 1, 2, 3, 3] // harder rounds count more
-const ROUNDS = MULT.length
-const MAX = 100 * MULT.reduce((a, b) => a + b)
 const TIME = 30
 
-const LEAGUES = {
-  eng: '🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League', esp: '🇪🇸 La Liga', ita: '🇮🇹 Serie A', ger: '🇩🇪 Bundesliga', fra: '🇫🇷 Ligue 1',
-  por: '🇵🇹 Primeira Liga', ned: '🇳🇱 Eredivisie', tur: '🇹🇷 Süper Lig', bel: '🇧🇪 Pro League', sco: '🏴󠁧󠁢󠁳󠁣󠁴󠁿 Premiership',
-  gre: '🇬🇷 Super League', sui: '🇨🇭 Super League', aut: '🇦🇹 Bundesliga', den: '🇩🇰 Superliga',
-  idn: '🇮🇩 Super League', idn2: '🇮🇩 Championship', jpn: '🇯🇵 J1 League', kor: '🇰🇷 K League 1', ksa: '🇸🇦 Pro League',
-  tha: '🇹🇭 Thai League 1', ind: '🇮🇳 Super League', aus: '🇦🇺 A-League', usa: '🇺🇸 MLS', mex: '🇲🇽 Liga MX',
-  bra: '🇧🇷 Série A', arg: '🇦🇷 Primera División', egy: '🇪🇬 Premier League', rsa: '🇿🇦 Premiership', mar: '🇲🇦 Botola',
-}
-const BIG5 = ['eng', 'esp', 'ita', 'ger', 'fra']
-// km: distance at which a guess drops to 37 points, so small areas need more precision.
-const PACKS = {
-  world: { name: '🌍 World', km: 1500, leagues: Object.keys(LEAGUES).filter((l) => l !== 'idn2') },
-  europe: { name: '🇪🇺 Europe', km: 500, leagues: [...BIG5, 'por', 'ned', 'tur', 'bel', 'sco', 'gre', 'sui', 'aut', 'den'] },
-  big5: { name: '⭐ Big 5 leagues', km: 400, leagues: BIG5 },
-  indonesia: { name: '🇮🇩 Indonesia', km: 400, leagues: ['idn', 'idn2'] },
-  asia: { name: '🌏 Asia & Australia', km: 1200, leagues: ['idn', 'jpn', 'kor', 'ksa', 'tha', 'ind', 'aus'] },
-  americas: { name: '🌎 Americas', km: 1200, leagues: ['usa', 'mex', 'bra', 'arg'] },
-  ...Object.fromEntries(BIG5.map((l) => [l, { name: LEAGUES[l], km: 150, leagues: [l] }])),
-}
-
-const today = () => new Date().toLocaleDateString('en-CA')
-const load = (key) => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
-const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* ignore */ } }
-
-// Most popular clubs first (scripts/build-clubs.py).
-const clubs = data.map(([slug, name, stadium, league, lat, lng]) => ({ slug, name, stadium, league, at: [lng, lat] }))
-const inPack = (pack) => clubs.filter((c) => PACKS[pack].leagues.includes(c.league))
-const logo = (c) => `${import.meta.env.BASE_URL}clubs/${c.slug}.webp`
-
-// Round N draws from the Nth fifth of the pack, famous → obscure. Dailies walk through each fifth in a fixed
-// shuffled order, so a club only returns once its whole fifth has been played.
-function pick(pack, day) {
-  const list = inPack(pack)
-  return MULT.map((_, k) => {
-    const tier = list.slice(Math.floor((k * list.length) / ROUNDS), Math.floor(((k + 1) * list.length) / ROUNDS))
-    return day == null ? tier[Math.floor(Math.random() * tier.length)] : shuffle(tier, rng(`stadium-${pack}-${k}`))[day % tier.length]
-  })
-}
-
 const scoreOf = (km, pack, hint) => Math.round(100 * Math.exp(-km / PACKS[pack].km) * (hint ? 0.5 : 1))
-const emoji = (s) => (s ? [...'🥶🫠🙈😅🤔👍😎🎉🤩🔥🎯'][Math.floor(s / 10)] : '💀') // per 10 points
 const mark = (r) => emoji(r.score) + (r.hint ? '💡' : '')
-const tint = (s) => (s >= 80 ? 'bg-green-500' : s >= 50 ? 'bg-yellow-400' : s >= 20 ? 'bg-orange-500' : 'bg-red-500')
 const dist = (r) => (r.km == null ? 'time’s up' : `${r.km} km`)
 
 const pinStyle = (color, label) => new Style({
@@ -132,7 +87,6 @@ function Game({ pack, answers, initial = [], onChange, onRestart, label }) {
   const [cur, setCur] = useState(initial.length)
   const [pin, setPin] = useState(null)
   const [hint, setHint] = useState(false)
-  const [copied, setCopied] = useState(false)
   const done = cur >= ROUNDS
   const revealed = rounds.length > cur
   const playing = !revealed && !done
@@ -182,16 +136,7 @@ function Game({ pack, answers, initial = [], onChange, onRestart, label }) {
     if (cur + 1 < ROUNDS) map?.view.fit(extent, { duration: 500 })
   }
 
-  async function share() {
-    const text = `🏟️ Map FC ${PACKS[pack].name}\n${label}\n${rounds.map((r) => r.score + mark(r)).join(' ')}\nTotal ${total}/${MAX}\n${location.origin}/games/mapfc`
-    try {
-      if (navigator.share) return await navigator.share({ text })
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch { /* share cancelled */ }
-  }
-
+  const shareText = `🏟️ Map FC ${PACKS[pack].name}\n${label}\n${rounds.map((r) => r.score + mark(r)).join(' ')}\nTotal ${total}/${MAX}\n${location.origin}/games/mapfc`
   const c = answers[Math.min(cur, ROUNDS - 1)]
   const r = rounds[cur]
   const btn = 'bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 disabled:opacity-40'
@@ -239,7 +184,7 @@ function Game({ pack, answers, initial = [], onChange, onRestart, label }) {
               {!onRestart && <div className="basis-full"><NextDaily lang="en" /></div>}
               <p className="font-display text-lg font-bold text-ink">Total {total}<span className="text-sm text-ink/40">/{MAX}</span></p>
               <div className="flex gap-2">
-                <button onClick={share} className={btn}>{copied ? '✅ Copied!' : '📤 Share'}</button>
+                <ShareButton text={shareText} className={btn} />
                 {onRestart && <button onClick={onRestart} className={btn2}>Play again</button>}
               </div>
             </>
@@ -261,18 +206,6 @@ function Game({ pack, answers, initial = [], onChange, onRestart, label }) {
   )
 }
 
-function Daily({ pack }) {
-  const [date] = useState(today)
-  const key = `mapfc-${pack}-${date}`
-  const answers = useMemo(() => pick(pack, Date.parse(date) / 864e5), [pack, date])
-  return <Game pack={pack} answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} label={new Date(`${date}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} />
-}
-
-function Practice({ pack }) {
-  const [game, setGame] = useState(() => ({ n: 0, answers: pick(pack) }))
-  return <Game key={game.n} pack={pack} answers={game.answers} onRestart={() => setGame({ n: game.n + 1, answers: pick(pack) })} label="(practice)" />
-}
-
 const help = (
   <>
     <p>You see a football club’s logo. Tap where its stadium is on the map. {ROUNDS} clubs a day in every pack, {TIME} seconds each.</p>
@@ -288,29 +221,9 @@ const help = (
 )
 
 export default function MapFC() {
-  const [mode, setMode] = useState('daily')
-  const [pack, setPack] = useState(() => (PACKS[load('mapfc-pack')] ? load('mapfc-pack') : 'world'))
-  const Mode = mode === 'daily' ? Daily : Practice
   return (
-    <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="🏟️ Map FC" />
-      <main className="mx-auto max-w-5xl px-4 pt-3">
-        <div className="mb-3 flex justify-between gap-2 text-sm">
-          <select value={pack} onChange={(e) => { setPack(e.target.value); save('mapfc-pack', e.target.value) }} aria-label="Club pack"
-            className="min-w-0 rounded-lg border border-ink/10 bg-surface px-2 py-1.5 font-semibold text-ink">
-            {Object.entries(PACKS).map(([id, p]) => <option key={id} value={id}>{p.name}</option>)}
-          </select>
-          <div className="flex shrink-0 overflow-hidden rounded-lg border border-ink/10">
-            {['daily', 'practice'].map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`px-3 py-1.5 font-semibold capitalize ${mode === m ? 'bg-ink text-paper' : 'text-ink/60'}`}>{m}</button>
-            ))}
-          </div>
-        </div>
-        <Mode key={`${mode}-${pack}`} pack={pack} />
-        <p className="py-3 pb-6 text-center text-xs text-ink/40">
-          Logos: <a href="https://football-logos.cc" target="_blank" rel="noreferrer" className="underline hover:text-accent">football-logos.cc</a> · Stadiums: <a href="https://www.wikidata.org" className="underline hover:text-accent">Wikidata</a> · Map: <a href="https://s2maps.eu" target="_blank" rel="noreferrer" className="underline hover:text-accent">Sentinel-2 cloudless</a> by EOX
-        </p>
-      </main>
-    </div>
+    <ClubGame id="mapfc" seed="stadium" title="🏟️ Map FC" help={help} Game={Game}>
+      {' '}· Stadiums: <a href="https://www.wikidata.org" className="underline hover:text-accent">Wikidata</a> · Map: <a href="https://s2maps.eu" target="_blank" rel="noreferrer" className="underline hover:text-accent">Sentinel-2 cloudless</a> by EOX
+    </ClubGame>
   )
 }
