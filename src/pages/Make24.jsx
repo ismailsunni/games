@@ -1,26 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AppHeader from '../components/AppHeader'
 import NextDaily from '../components/NextDaily'
-import { OPS, is24, merge, pick, solution, solve, toTile } from '../utils/make24'
+import { OPS, daily, firstStep, is24, merge, practice, solution, toTile } from '../utils/make24'
 
-const TOTAL = 5
+const WEIGHTS = [2, 3, 5] // easy, medium, hard: max 1000
+const TOTAL = WEIGHTS.length
+const FULL = 30, HALF = 90 // seconds: full points until FULL, dropping to half at HALF
 const KEYS = { '+': '+', '-': '−', '*': '×', x: '×', '/': '÷' }
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const load = (key) => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
 const save = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* ignore */ } }
 
-function rng(seed) {
-  let h = 2166136261
-  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)
-    return ((h ^= h >>> 16) >>> 0) / 4294967296
-  }
+const points = (r, i) => {
+  if (!r.ok) return 0
+  const late = Math.min(1, Math.max(0, (r.t - FULL) / (HALF - FULL)))
+  return Math.round(WEIGHTS[i] * (100 - 50 * late) * (r.hint ? 0.5 : 1))
 }
 
 // Hinted puzzles get the round version of their square.
-const emoji = (r) => (!r.ok ? '⬜' : [...(r.t < 30 ? '🟩🟢' : r.t < 60 ? '🟨🟡' : '🟧🟠')][r.hint ? 1 : 0])
+const emoji = (r) => (!r.ok ? '⬜' : [...(r.t <= FULL ? '🟩🟢' : r.t < HALF ? '🟨🟡' : '🟧🟠')][r.hint ? 1 : 0])
 
 function Value({ v: [n, d] }) {
   const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a))
@@ -82,7 +81,7 @@ function Puzzle({ nums, onDone }) {
   const reset = () => rewind(history.slice(0, 1))
   function hint() {
     setHinted(true)
-    play(history.slice(0, 1), ...solve(nums.map((n) => [n, 1])).step)
+    play(history.slice(0, 1), ...firstStep(nums.map((n) => [n, 1])))
   }
 
   const keyRef = useRef()
@@ -139,7 +138,7 @@ function Game({ puzzles, initial = [], onChange, onRestart, label }) {
   const cur = results.length
   const done = cur >= TOTAL
   const last = results[cur - 1]
-  const solved = results.filter((r) => r.ok)
+  const score = results.reduce((s, r, i) => s + points(r, i), 0)
   const btn = 'bg-accent text-white px-5 py-2.5 rounded-lg font-semibold hover:opacity-90'
 
   function finish(r) {
@@ -150,7 +149,7 @@ function Game({ puzzles, initial = [], onChange, onRestart, label }) {
   }
 
   async function share() {
-    const text = `🎯 Make 24 ${label}\n${solved.length}/${TOTAL} · ${time}s\n${results.map(emoji).join('')}\n${location.origin}/games/make24`
+    const text = `🎯 Make 24 ${label}\n${score}/1000\n${results.map((r, i) => `${emoji(r)} ${points(r, i)}`).join(' · ')}\n${location.origin}/games/make24`
     try {
       if (navigator.share) return await navigator.share({ text })
       await navigator.clipboard.writeText(text)
@@ -158,7 +157,6 @@ function Game({ puzzles, initial = [], onChange, onRestart, label }) {
       setTimeout(() => setCopied(false), 2000)
     } catch { /* share cancelled */ }
   }
-  const time = solved.reduce((s, r) => s + r.t, 0)
 
   return (
     <div className="flex flex-col items-center gap-6">
@@ -171,20 +169,20 @@ function Game({ puzzles, initial = [], onChange, onRestart, label }) {
         <>
           {last && !done && (
             <div className="text-center animate-slide-up">
-              <p className={`font-semibold ${last.ok ? 'text-green-600' : 'text-ink/60'}`}>{last.ok ? `✓ Solved in ${last.t}s` : '⏭ Skipped. One solution:'}</p>
+              <p className={`font-semibold ${last.ok ? 'text-green-600' : 'text-ink/60'}`}>{last.ok ? `✓ Solved in ${last.t}s · +${points(last, cur - 1)}` : '⏭ Skipped. One solution:'}</p>
               <p className="mt-1 font-display text-2xl font-bold text-ink">{last.expr} = 24</p>
             </div>
           )}
           {done ? (
             <>
-              <p className="font-display text-3xl font-bold text-ink">{solved.length}<span className="text-xl text-ink/40">/{TOTAL} · {time}s</span></p>
+              <p className="font-display text-3xl font-bold text-ink">{score}<span className="text-xl text-ink/40">/1000</span></p>
               {!onRestart && <NextDaily lang="en" />}
               <div className="flex gap-2">
                 <button onClick={share} className={btn}>{copied ? '✅ Copied!' : '📤 Share'}</button>
                 {onRestart && <button onClick={onRestart} className="rounded-lg border border-ink/20 px-5 py-2.5 font-semibold text-ink hover:border-accent">Play again</button>}
               </div>
               <ul className="space-y-1 text-sm text-ink/70">
-                {results.map((r, i) => <li key={i}>{emoji(r)} <b className="text-ink">{r.expr}</b>{r.ok && ` · ${r.t}s`}</li>)}
+                {results.map((r, i) => <li key={i}>{emoji(r)} <b className="text-ink">{r.expr}</b>{r.ok && ` · ${r.t}s`} · {points(r, i)}</li>)}
               </ul>
             </>
           ) : <button onClick={() => setPlaying(true)} className={btn} autoFocus>{cur ? `Next (${cur + 1}/${TOTAL}) →` : 'Start'}</button>}
@@ -196,20 +194,19 @@ function Game({ puzzles, initial = [], onChange, onRestart, label }) {
 
 function Daily() {
   const [date] = useState(today)
-  const key = `make24-${date}`
-  const puzzles = useMemo(() => pick(rng(key), TOTAL), [key])
+  const key = `make24-v2-${date}`
+  const puzzles = useMemo(() => daily(date), [date])
   return <Game puzzles={puzzles} initial={load(key) || []} onChange={(r) => save(key, r)} label={date} />
 }
 
 function Practice() {
-  const [seed, setSeed] = useState(() => String(Math.random()))
-  const puzzles = useMemo(() => pick(rng(seed), TOTAL), [seed])
-  return <Game key={seed} puzzles={puzzles} onRestart={() => setSeed(String(Math.random()))} label="(practice)" />
+  const [puzzles, setPuzzles] = useState(practice)
+  return <Game key={puzzles.join()} puzzles={puzzles} onRestart={() => setPuzzles(practice())} label="(practice)" />
 }
 
 const help = (
   <>
-    <p>Make 24 from four numbers using + − × ÷. Use every number exactly once. {TOTAL} puzzles, from easy to hard, no time limit.</p>
+    <p>Make 24 from four numbers using + − × ÷. Use every number exactly once. {TOTAL} puzzles: easy, medium and hard. No time limit.</p>
     <ol>
       <li>Tap a number, an operation, then a second number.</li>
       <li>The two merge into their result, ready for the next step.</li>
@@ -222,7 +219,8 @@ const help = (
       <li>⏭ skip and see a solution</li>
       <li>Keyboard: + - * /, Backspace to undo, Esc to reset</li>
     </ul>
-    <p>Score: 🟩 &lt;30s · 🟨 &lt;60s · 🟧 slower · ⬜ skipped. Round (🟢) = used 💡.</p>
+    <p>Score: up to 200 for easy, 300 for medium and 500 for hard. Full points within {FULL}s, dropping to half at {HALF}s and staying there. 💡 halves the points, ⏭ scores 0.</p>
+    <p>🟩 full speed · 🟨 under {HALF}s · 🟧 slower · ⬜ skipped. Round (🟢) = used 💡.</p>
   </>
 )
 
