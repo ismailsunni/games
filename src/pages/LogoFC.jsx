@@ -2,13 +2,10 @@ import { useMemo, useState } from 'react'
 import ClubGame, { ShareButton } from '../components/ClubGame'
 import NextDaily from '../components/NextDaily'
 import { LEAGUES, MAX, MULT, PACKS, ROUNDS, clubs, emoji, inPack, logo, tint } from '../utils/clubs'
+import { matchClub } from '../utils/matchClub'
 import { rng, shuffle } from '../utils/rng'
 
 const NAME = 70, COST = 10, MIN = 10, STADIUM = 30
-
-const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/ı/g, 'i').replace(/ł/g, 'l').replace(/-/g, ' ')
-// Searchable text: the name plus the logo site's id without its country, so "paris saint germain" finds PSG.
-const searchText = (c) => norm(`${c.name} ${c.slug.replace(/^((saudi|south|new)-)?[a-z]+-/, '')}`)
 
 // The club's stadium and three others from its league, skipping shared grounds (San Siro has two names).
 function stadiumOptions(c) {
@@ -26,20 +23,23 @@ function Round({ club, pack, onDone, onNext, nextLabel }) {
   const [hint, setHint] = useState(false)
   const [wrong, setWrong] = useState([])
   const [q, setQ] = useState('')
+  const [msg, setMsg] = useState('')
   const [name, setName] = useState(null) // points for the name, once guessed or given up
   const [picked, setPicked] = useState(null)
-  const list = useMemo(() => inPack(pack).map((c) => ({ ...c, text: searchText(c) })), [pack])
   const options = useMemo(() => stadiumOptions(club), [club])
 
   const worth = Math.max(MIN, NAME - COST * (hint + wrong.length))
-  const needle = norm(q.trim())
-  const found = needle.length < 2 ? [] : list.filter((c) => c.text.includes(needle) && !wrong.includes(c.name)).slice(0, 5)
   const onlyLeague = PACKS[pack].leagues.length === 1
 
-  function guess(c) {
+  function guess(e) {
+    e.preventDefault()
+    if (!q.trim()) return
+    const { club: c, many } = matchClub(q, inPack(pack))
+    if (c?.slug === club.slug) return setName(worth)
+    if (!c) return setMsg(many ? `More than one club fits “${q.trim()}”. Type a bit more.` : `No club like “${q.trim()}” in this pack.`)
     setQ('')
-    if (c.slug === club.slug) setName(worth)
-    else setWrong([...wrong, c.name])
+    setMsg(wrong.includes(c.name) ? `You already tried ${c.name}.` : '')
+    if (!wrong.includes(c.name)) setWrong([...wrong, c.name])
   }
   function choose(s) {
     setPicked(s)
@@ -60,17 +60,12 @@ function Round({ club, pack, onDone, onNext, nextLabel }) {
             {!onlyLeague && <button onClick={() => setHint(true)} disabled={hint} className={btn2}>{hint ? LEAGUES[club.league] : <>💡 League <span className="text-ink/50">−{COST}</span></>}</button>}
             <button onClick={() => setName(0)} className={btn2}>⏭ Skip</button>
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); if (found.length) guess(found[0]) }} className="w-full">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Which club is this?" aria-label="Club name" autoComplete="off" autoCorrect="off" spellCheck={false}
-              className="w-full rounded-lg border border-ink/15 bg-surface px-3 py-2.5 text-base text-ink outline-none focus:border-accent" />
-            {found.length > 0 && (
-              <ul className="mt-1 overflow-hidden rounded-lg border border-ink/10 bg-surface shadow-lg">
-                {found.map((c, i) => (
-                  <li key={c.slug}><button type="button" onClick={() => guess(c)} className={`w-full px-3 py-2.5 text-left text-ink hover:bg-canvas ${i ? '' : 'bg-canvas'}`}>{c.name}</button></li>
-                ))}
-              </ul>
-            )}
+          <form onSubmit={guess} className="flex w-full gap-2">
+            <input value={q} onChange={(e) => { setQ(e.target.value); setMsg('') }} placeholder="Which club is this?" aria-label="Club name" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"
+              className="min-w-0 flex-1 rounded-lg border border-ink/15 bg-surface px-3 py-2.5 text-base text-ink outline-none focus:border-accent" />
+            <button disabled={!q.trim()} className="rounded-lg bg-accent px-4 font-semibold text-white hover:opacity-90 disabled:opacity-40">Guess</button>
           </form>
+          {msg && <p className="text-center text-sm text-ink/70">{msg}</p>}
           <p className="text-sm text-ink/50">Worth <b className="text-ink">{worth}</b> points</p>
           {wrong.length > 0 && <p className="text-center text-sm text-red-500">✗ {wrong.join(' · ')}</p>}
         </>
@@ -147,8 +142,8 @@ const help = (
   <>
     <p>Name the football club from its logo, then pick its stadium. {ROUNDS} clubs a day in every pack, no time limit.</p>
     <ul>
-      <li>Type the club’s name and choose it from the list.</li>
-      <li>The name is worth {NAME} points. The 💡 league hint and each wrong guess cost {COST}, down to {MIN}.</li>
+      <li>Type the club’s name and press Enter. Small typos are fixed, and part of the name or a nickname is fine if only one club fits.</li>
+      <li>The name is worth {NAME} points. The 💡 league hint and each wrong club cost {COST}, down to {MIN}. Names that match no club, or several, cost nothing.</li>
       <li>⏭ Skip shows the club for 0 points. You can still score on the stadium.</li>
       <li>The right stadium, out of four from the same league, is worth {STADIUM} points.</li>
       <li>Rounds go from famous clubs to less known ones, and later rounds count more: ×1 ×1 ×2 ×3 ×3, {MAX} in total.</li>
