@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build src/data/clubs.json and public/clubs/*.webp for StadiumTap: python3 scripts/build-clubs.py <cache-dir>
+"""Build src/data/clubs.json and public/clubs/*.webp for Map FC: python3 scripts/build-clubs.py <cache-dir>
 
 Clubs, leagues, popularity and logos: https://football-logos.cc (credit required, fan/non-commercial use).
 Stadiums: the season article's club table on Wikipedia, with coordinates from Wikidata (CC0).

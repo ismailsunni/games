@@ -1,10 +1,10 @@
 export const games = [
   {
-    id: 'stadiumtap',
-    name: 'StadiumTap',
+    id: 'mapfc',
+    name: 'Map FC',
     description: 'See a football club logo, tap where its stadium is on the map. Five clubs a day, with packs for the world, Europe, the big 5 leagues, Indonesia and more.',
     emoji: '🏟️',
-    href: '/games/stadiumtap',
+    href: '/games/mapfc',
     category: 'Sports',
     tile: 'from-lime-400 to-green-700',
     badge: 'New',

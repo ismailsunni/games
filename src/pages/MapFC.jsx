@@ -19,7 +19,6 @@ import AppHeader from '../components/AppHeader'
 import Countdown from '../components/Countdown'
 import NextDaily from '../components/NextDaily'
 import { rng, shuffle } from '../utils/rng'
-import { streetLayer } from '../utils/streetLayer'
 
 const MULT = [1, 1, 2, 3, 3] // harder rounds count more
 const ROUNDS = MULT.length
@@ -75,18 +74,28 @@ const pinStyle = (color, label) => new Style({
   image: new CircleStyle({ radius: 7, fill: new Fill({ color }), stroke: new Stroke({ color: '#fff', width: 2 }) }),
   text: label && new Text({ text: label, offsetY: -16, font: 'bold 12px Inter, sans-serif', fill: new Fill({ color: '#111' }), stroke: new Stroke({ color: '#fff', width: 3 }) }),
 })
-const lineStyle = new Style({ stroke: new Stroke({ color: '#111', width: 2, lineDash: [6, 6] }) })
+const lineStyle = new Style({ stroke: new Stroke({ color: '#fff', width: 2, lineDash: [6, 6] }) })
+
+const SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg'
 
 function useMap(ref, extent, onTap) {
   const [api, setApi] = useState(null)
   const tapRef = useRef(onTap)
   useEffect(() => { tapRef.current = onTap })
   useEffect(() => {
+    // Satellite only, no labels or borders to give the answer away.
+    const base = new TileLayer({
+      source: new XYZ({
+        url: SAT,
+        maxZoom: 13,
+        attributions: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2023)',
+      }),
+    })
     const source = new VectorSource()
-    const view = new View({ extent, constrainOnlyCenter: true, maxZoom: 13 })
+    const view = new View({ extent, constrainOnlyCenter: true, maxZoom: 12 })
     const map = new Map({
       target: ref.current,
-      layers: [streetLayer(), new VectorLayer({ source })],
+      layers: [base, new VectorLayer({ source })],
       controls: [new Attribution({ collapsible: true, collapsed: true })],
       view,
     })
@@ -174,7 +183,7 @@ function Game({ pack, answers, initial = [], onChange, onRestart, label }) {
   }
 
   async function share() {
-    const text = `🏟️ StadiumTap ${PACKS[pack].name}\n${label}\n${rounds.map((r) => r.score + mark(r)).join(' ')}\nTotal ${total}/${MAX}\n${location.origin}/games/stadiumtap`
+    const text = `🏟️ Map FC ${PACKS[pack].name}\n${label}\n${rounds.map((r) => r.score + mark(r)).join(' ')}\nTotal ${total}/${MAX}\n${location.origin}/games/mapfc`
     try {
       if (navigator.share) return await navigator.share({ text })
       await navigator.clipboard.writeText(text)
@@ -254,7 +263,7 @@ function Game({ pack, answers, initial = [], onChange, onRestart, label }) {
 
 function Daily({ pack }) {
   const [date] = useState(today)
-  const key = `stadiumtap-${pack}-${date}`
+  const key = `mapfc-${pack}-${date}`
   const answers = useMemo(() => pick(pack, Date.parse(date) / 864e5), [pack, date])
   return <Game pack={pack} answers={answers} initial={load(key) || []} onChange={(r) => save(key, r)} label={new Date(`${date}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} />
 }
@@ -278,16 +287,16 @@ const help = (
   </>
 )
 
-export default function StadiumTap() {
+export default function MapFC() {
   const [mode, setMode] = useState('daily')
-  const [pack, setPack] = useState(() => (PACKS[load('stadiumtap-pack')] ? load('stadiumtap-pack') : 'world'))
+  const [pack, setPack] = useState(() => (PACKS[load('mapfc-pack')] ? load('mapfc-pack') : 'world'))
   const Mode = mode === 'daily' ? Daily : Practice
   return (
     <div className="min-h-screen bg-paper font-body">
-      <AppHeader help={help} title="🏟️ StadiumTap" />
+      <AppHeader help={help} title="🏟️ Map FC" />
       <main className="mx-auto max-w-5xl px-4 pt-3">
         <div className="mb-3 flex justify-between gap-2 text-sm">
-          <select value={pack} onChange={(e) => { setPack(e.target.value); save('stadiumtap-pack', e.target.value) }} aria-label="Club pack"
+          <select value={pack} onChange={(e) => { setPack(e.target.value); save('mapfc-pack', e.target.value) }} aria-label="Club pack"
             className="min-w-0 rounded-lg border border-ink/10 bg-surface px-2 py-1.5 font-semibold text-ink">
             {Object.entries(PACKS).map(([id, p]) => <option key={id} value={id}>{p.name}</option>)}
           </select>
@@ -299,7 +308,7 @@ export default function StadiumTap() {
         </div>
         <Mode key={`${mode}-${pack}`} pack={pack} />
         <p className="py-3 pb-6 text-center text-xs text-ink/40">
-          Logos: <a href="https://football-logos.cc" target="_blank" rel="noreferrer" className="underline hover:text-accent">football-logos.cc</a> · Stadiums: <a href="https://www.wikidata.org" className="underline hover:text-accent">Wikidata</a> · Map © OpenFreeMap, OpenStreetMap
+          Logos: <a href="https://football-logos.cc" target="_blank" rel="noreferrer" className="underline hover:text-accent">football-logos.cc</a> · Stadiums: <a href="https://www.wikidata.org" className="underline hover:text-accent">Wikidata</a> · Map: <a href="https://s2maps.eu" target="_blank" rel="noreferrer" className="underline hover:text-accent">Sentinel-2 cloudless</a> by EOX
         </p>
       </main>
     </div>
