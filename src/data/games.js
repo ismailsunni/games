@@ -2,7 +2,7 @@ export const games = [
   {
     id: 'logofc',
     name: 'Logo FC',
-    description: 'Name the football club from a zoomed-in piece of its logo, then pick its stadium. Five clubs a day, with packs for the world, Europe, the big 5 leagues, Indonesia and more.',
+    description: 'Name the football club from its logo, then pick its stadium. Five clubs a day, with packs for the world, Europe, the big 5 leagues, Indonesia and more.',
     emoji: '🛡️',
     href: '/games/logofc',
     category: 'Sports',

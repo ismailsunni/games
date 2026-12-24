@@ -5,17 +5,10 @@ import { LEAGUES, MAX, MULT, PACKS, ROUNDS, clubs, emoji, inPack, logo, tint } f
 import { rng, shuffle } from '../utils/rng'
 
 const NAME = 70, COST = 10, MIN = 10, STADIUM = 30
-const ZOOM = [4, 2.5, 1.6, 1]
 
 const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f.'’]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/ı/g, 'i').replace(/ł/g, 'l').replace(/-/g, ' ')
 // Searchable text: the name plus the logo site's id without its country, so "paris saint germain" finds PSG.
 const searchText = (c) => norm(`${c.name} ${c.slug.replace(/^((saudi|south|new)-)?[a-z]+-/, '')}`)
-
-// The part of the logo shown first: always the same for a club, and never too close to the edge.
-function focus(c) {
-  const rand = rng(`part-${c.slug}`)
-  return `${35 + rand() * 30}% ${35 + rand() * 30}%`
-}
 
 // The club's stadium and three others from its league, skipping shared grounds (San Siro has two names).
 function stadiumOptions(c) {
@@ -30,7 +23,6 @@ function stadiumOptions(c) {
 }
 
 function Round({ club, pack, onDone, onNext, nextLabel }) {
-  const [zoom, setZoom] = useState(0)
   const [hint, setHint] = useState(false)
   const [wrong, setWrong] = useState([])
   const [q, setQ] = useState('')
@@ -39,7 +31,7 @@ function Round({ club, pack, onDone, onNext, nextLabel }) {
   const list = useMemo(() => inPack(pack).map((c) => ({ ...c, text: searchText(c) })), [pack])
   const options = useMemo(() => stadiumOptions(club), [club])
 
-  const worth = Math.max(MIN, NAME - COST * (zoom + hint + wrong.length))
+  const worth = Math.max(MIN, NAME - COST * (hint + wrong.length))
   const needle = norm(q.trim())
   const found = needle.length < 2 ? [] : list.filter((c) => c.text.includes(needle) && !wrong.includes(c.name)).slice(0, 5)
   const onlyLeague = PACKS[pack].leagues.length === 1
@@ -59,16 +51,12 @@ function Round({ club, pack, onDone, onNext, nextLabel }) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4">
       <div className="h-52 w-52 overflow-hidden rounded-2xl border border-ink/10 bg-[#fff] p-3 shadow-md sm:h-64 sm:w-64">
-        <div className="h-full w-full overflow-hidden">
-          <img src={logo(club)} alt="Club logo" draggable={false} className="h-full w-full object-contain transition-transform duration-500"
-            style={{ transform: `scale(${name == null ? ZOOM[zoom] : 1})`, transformOrigin: focus(club) }} />
-        </div>
+        <img src={logo(club)} alt="Club logo" draggable={false} className="h-full w-full object-contain" />
       </div>
 
       {name == null ? (
         <>
           <div className="flex flex-wrap justify-center gap-2">
-            <button onClick={() => setZoom(zoom + 1)} disabled={zoom === ZOOM.length - 1} className={btn2}>🔍 Zoom out <span className="text-ink/50">−{COST}</span></button>
             {!onlyLeague && <button onClick={() => setHint(true)} disabled={hint} className={btn2}>{hint ? LEAGUES[club.league] : <>💡 League <span className="text-ink/50">−{COST}</span></>}</button>}
             <button onClick={() => setName(0)} className={btn2}>⏭ Skip</button>
           </div>
@@ -159,8 +147,8 @@ const help = (
   <>
     <p>Name the football club from its logo, then pick its stadium. {ROUNDS} clubs a day in every pack, no time limit.</p>
     <ul>
-      <li>The logo starts zoomed in. Type the club’s name and choose it from the list.</li>
-      <li>The name is worth {NAME} points. Each 🔍 zoom out, 💡 league hint or wrong guess costs {COST}, down to {MIN}.</li>
+      <li>Type the club’s name and choose it from the list.</li>
+      <li>The name is worth {NAME} points. The 💡 league hint and each wrong guess cost {COST}, down to {MIN}.</li>
       <li>⏭ Skip shows the club for 0 points. You can still score on the stadium.</li>
       <li>The right stadium, out of four from the same league, is worth {STADIUM} points.</li>
       <li>Rounds go from famous clubs to less known ones, and later rounds count more: ×1 ×1 ×2 ×3 ×3, {MAX} in total.</li>
