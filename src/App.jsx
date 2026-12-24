@@ -25,6 +25,7 @@ import Semantika from './pages/Semantika'
 import TapNusantara from './pages/TapNusantara'
 import AcakKata from './pages/AcakKata'
 import SilangKata from './pages/SilangKata'
+import Make24 from './pages/Make24'
 
 function UpdateToast({ route }) {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
@@ -83,6 +84,7 @@ export default function App() {
   else if (route === '/semantika') page = <Semantika />
   else if (route === '/acakkata') page = <AcakKata />
   else if (route === '/silangkata') page = <SilangKata />
+  else if (route === '/make24') page = <Make24 />
   else page = <GameList />
 
   return (

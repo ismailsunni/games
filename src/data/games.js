@@ -1,5 +1,16 @@
 export const games = [
   {
+    id: 'make24',
+    name: 'Make 24',
+    description: 'Combine four numbers with + − × ÷ to reach 24. Five puzzles a day, from easy to hard. Daily and practice modes.',
+    emoji: '🎯',
+    href: '/games/make24',
+    category: 'Math',
+    tile: 'from-sky-300 to-blue-600',
+    badge: 'New',
+    daily: true,
+  },
+  {
     id: 'acakkata',
     name: 'AcakKata',
     description: 'Susun 8 kata dasar dari huruf acak, dari 4 huruf sampai 11+. 30 detik per kata, ada acak ulang dan petunjuk huruf pertama. Mode harian dan latihan.',
