@@ -3,10 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import Map from 'ol/Map'
 import View from 'ol/View'
 import TileLayer from 'ol/layer/Tile'
-import VectorTileLayer from 'ol/layer/VectorTile'
 import XYZ from 'ol/source/XYZ'
 import { Attribution } from 'ol/control'
-import { applyBackground, applyStyle } from 'ol-mapbox-style'
 import VectorLayer from 'ol/layer/Vector'
 import VectorSource from 'ol/source/Vector'
 import Feature from 'ol/Feature'
@@ -18,6 +16,7 @@ import Cluster from 'ol/source/Cluster'
 import { defaults as defaultInteractions } from 'ol/interaction'
 import Overlay from 'ol/Overlay'
 import cities from '../data/cities'
+import { streetLayer } from '../utils/streetLayer'
 import AppHeader from '../components/AppHeader'
 
 const TOTAL_ROUNDS = 5
@@ -28,12 +27,6 @@ const BASEMAPS = {
   satellite: { label: 'Satellite' },
 }
 
-// OpenFreeMap (free OSM vector tiles, no key) with all label/icon layers removed
-let streetStyle
-const loadStreetStyle = () => (streetStyle ??= fetch('https://tiles.openfreemap.org/styles/liberty')
-  .then((r) => r.json())
-  .then((s) => ({ ...s, layers: s.layers.filter((l) => l.type === 'background' || (l.source === 'openmaptiles' && l.type !== 'symbol')) })))
-
 function basemapLayer(key) {
   if (key === 'satellite') {
     return new TileLayer({
@@ -43,12 +36,7 @@ function basemapLayer(key) {
       }),
     })
   }
-  const layer = new VectorTileLayer({ declutter: false })
-  loadStreetStyle().then((style) => {
-    applyStyle(layer, style, 'openmaptiles')
-    applyBackground(layer, style)
-  })
-  return layer
+  return streetLayer()
 }
 
 const mapControls = () => [new Attribution({ collapsible: true, collapsed: true })]

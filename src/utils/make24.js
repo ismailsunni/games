@@ -1,3 +1,5 @@
+import { rng, shuffle } from './rng.js'
+
 // Values are exact fractions [numerator, denominator], so 8 ÷ (3 − 8 ÷ 3) really is 24.
 export const OPS = {
   '+': ([a, b], [c, d]) => [a * d + c * b, b * d],
@@ -59,15 +61,6 @@ export function solution(nums) {
   return tiles[0].expr.slice(1, -1)
 }
 
-function rng(seed) {
-  let h = 2166136261
-  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)
-    return ((h ^= h >>> 16) >>> 0) / 4294967296
-  }
-}
-
 // All 566 solvable hands of 1–10 split into easy, medium and hard, each in a fixed shuffled order.
 // Fewer ways = harder; hands that need fractions are the hardest.
 let cache
@@ -83,11 +76,7 @@ function levels() {
   const rand = rng('make24')
   return (cache = [0, 1, 2].map((k) => {
     const level = hands.slice(Math.floor((k * hands.length) / 3), Math.floor(((k + 1) * hands.length) / 3)).map((h) => h.nums)
-    for (let i = level.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [level[i], level[j]] = [level[j], level[i]]
-    }
-    return level
+    return shuffle(level, rand)
   }))
 }
 

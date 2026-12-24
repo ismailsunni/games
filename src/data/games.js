@@ -1,5 +1,16 @@
 export const games = [
   {
+    id: 'stadiumtap',
+    name: 'StadiumTap',
+    description: 'See a football club logo, tap where its stadium is on the map. Five clubs a day, with packs for the world, Europe, the big 5 leagues, Indonesia and more.',
+    emoji: '🏟️',
+    href: '/games/stadiumtap',
+    category: 'Sports',
+    tile: 'from-lime-400 to-green-700',
+    badge: 'New',
+    daily: true,
+  },
+  {
     id: 'make24',
     name: 'Make 24',
     description: 'Combine four numbers with + − × ÷ to reach 24. Three puzzles a day: easy, medium and hard. Daily and practice modes.',
